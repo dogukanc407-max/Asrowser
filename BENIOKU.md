@@ -1,4 +1,4 @@
-# Tarayıcı (Android)
+# Asrowser (Android)
 
 GeckoView (Firefox motoru) kullanan, eklenti destekli tarayıcı. Android 10+ ve arm64 telefon gerekir.
 
@@ -7,7 +7,7 @@ GeckoView (Firefox motoru) kullanan, eklenti destekli tarayıcı. Android 10+ ve
 2. Zip'i aç, `tarayici` klasörünün **içindekileri** depoya yükle. `.github` klasörü gizli sayılır;
    yüklenmediyse "Add file > Create new file" ile `.github/workflows/build.yml` dosyasını elle oluştur.
 3. "Actions" sekmesinde "APK derle" işinin bitmesini bekle.
-4. Alttaki `tarayici-apk` dosyasını indir, zip'i aç, APK'yı telefona kur.
+4. Alttaki `asrowser-apk` dosyasını indir, zip'i aç, APK'yı telefona kur.
 
 Android Studio kullanıyorsan klasörü açıp Run'a basman yeterli.
 

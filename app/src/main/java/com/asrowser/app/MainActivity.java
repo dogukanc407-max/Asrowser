@@ -1,8 +1,22 @@
-package com.tarayici.app;
+package com.asrowser.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.text.TextUtils;
+import android.view.Window;
+import android.widget.FrameLayout;
+import android.widget.GridLayout;
+import android.widget.ImageView;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
@@ -14,7 +28,6 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -51,7 +64,8 @@ public class MainActivity extends Activity {
     private static final class Tab {
         GeckoSession session;
         String url = "", title = "";
-        boolean priv, canBack;
+        boolean priv, canBack, canForward, secure, desktop, pending, home = true;
+        Bitmap thumb;
     }
 
     private final List<Tab> tabs = new ArrayList<>();
@@ -60,9 +74,13 @@ public class MainActivity extends Activity {
     private Tab current;
     private Store store;
     private GeckoView view;
-    private EditText address;
+    private EditText address, findInput;
     private ProgressBar progress;
-    private Button tabButton;
+    private TextView tabButton, findCount;
+    private ImageView siteIcon, reloadButton, backButton, forwardButton;
+    private LinearLayout findBar;
+    private ScrollView homeView;
+    private LinearLayout homeContent;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -80,7 +98,7 @@ public class MainActivity extends Activity {
         buildUi();
         setUpExtensions();
         Uri link = getIntent().getData();
-        newTab(link != null ? link.toString() : HOME, false);
+        newTab(link != null ? link.toString() : null, false);
     }
 
     @Override
@@ -98,48 +116,337 @@ public class MainActivity extends Activity {
 
     // ---------- arayuz ----------
 
-    private void buildUi() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setFitsSystemWindows(true);
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
-        LinearLayout bar = new LinearLayout(this);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
+    private int color(int id) { return getColor(id); }
+
+    private GradientDrawable rounded(int fill, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(dp(radius));
+        return d;
+    }
+
+    private RippleDrawable ripple() {
+        return new RippleDrawable(ColorStateList.valueOf(0x33808080), null, rounded(Color.WHITE, 24));
+    }
+
+    private ImageView icon(int res, int tint) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(res);
+        v.setImageTintList(ColorStateList.valueOf(tint));
+        v.setScaleType(ImageView.ScaleType.CENTER);
+        return v;
+    }
+
+    private ImageView iconButton(int res, String label, Runnable action) {
+        ImageView v = icon(res, color(R.color.text));
+        v.setContentDescription(label);
+        v.setBackground(ripple());
+        v.setOnClickListener(x -> action.run());
+        return v;
+    }
+
+    private TextView text(String value, int size, int tint) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(tint);
+        return t;
+    }
+
+    private TextView oneLine(String value, int size, int tint) {
+        TextView t = text(value, size, tint);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        return t;
+    }
+
+    private LinearLayout column() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        return c;
+    }
+
+    private LinearLayout.LayoutParams weight() { return new LinearLayout.LayoutParams(0, dp(48), 1); }
+
+    private LinearLayout.LayoutParams square(int size) { return new LinearLayout.LayoutParams(dp(size), dp(size)); }
+
+    private GridLayout.LayoutParams cellParams() {
+        GridLayout.LayoutParams p = new GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
+        p.width = 0;
+        return p;
+    }
+
+    private void buildUi() {
+        LinearLayout root = column();
+        root.setOnApplyWindowInsetsListener((v, i) -> {
+            v.setPadding(i.getSystemWindowInsetLeft(), i.getSystemWindowInsetTop(),
+                    i.getSystemWindowInsetRight(), i.getSystemWindowInsetBottom());
+            return i.consumeSystemWindowInsets();
+        });
+
+        // Ust cubuk: hap bicimli adres alani
+        FrameLayout topBar = new FrameLayout(this);
+        topBar.setPadding(dp(12), dp(8), dp(12), dp(6));
+        LinearLayout pill = new LinearLayout(this);
+        pill.setGravity(Gravity.CENTER_VERTICAL);
+        pill.setBackground(rounded(color(R.color.field), 26));
+        siteIcon = icon(R.drawable.ic_search, color(R.color.muted));
+        pill.addView(siteIcon, new LinearLayout.LayoutParams(dp(44), dp(48)));
         address = new EditText(this);
         address.setSingleLine(true);
+        address.setTextSize(15);
+        address.setBackground(null);
         address.setHint("Ara veya adres yaz");
+        address.setTextColor(color(R.color.text));
+        address.setHintTextColor(color(R.color.muted));
         address.setSelectAllOnFocus(true);
         address.setImeOptions(EditorInfo.IME_ACTION_GO);
         address.setInputType(EditorInfo.TYPE_CLASS_TEXT | EditorInfo.TYPE_TEXT_VARIATION_URI);
         address.setOnEditorActionListener((v, id, e) -> { go(address.getText().toString()); return true; });
-        bar.addView(address, new LinearLayout.LayoutParams(0, -2, 1));
-        tabButton = button("1", v -> showTabs());
-        bar.addView(tabButton);
-        bar.addView(button("⋮", v -> showMenu()));
-        root.addView(bar);
+        address.setOnFocusChangeListener((v, focus) -> {
+            if (current != null) address.setText(focus ? current.url : shortUrl(current));
+            if (focus) address.selectAll();
+        });
+        pill.addView(address, weight());
+        reloadButton = iconButton(R.drawable.ic_reload, "Yenile", () -> current.session.reload());
+        pill.addView(reloadButton, square(48));
+        topBar.addView(pill);
+        root.addView(topBar);
+        root.setFocusableInTouchMode(true);
+
+        buildFindBar(root);
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        root.addView(progress, new LinearLayout.LayoutParams(-1, 8));
+        progress.setProgressTintList(ColorStateList.valueOf(color(R.color.accent)));
+        root.addView(progress, new LinearLayout.LayoutParams(-1, dp(3)));
+
+        // Sayfa ve ana ekran ust uste
+        FrameLayout content = new FrameLayout(this);
         view = new GeckoView(this);
-        root.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
+        content.addView(view);
+        homeView = new ScrollView(this);
+        homeView.setFillViewport(true);
+        homeContent = column();
+        homeContent.setPadding(dp(20), dp(32), dp(20), dp(20));
+        homeView.addView(homeContent);
+        content.addView(homeView);
+        root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        // Alt cubuk: basparmakla ulasilir
+        LinearLayout bar = new LinearLayout(this);
+        bar.setBackgroundColor(color(R.color.surface));
+        bar.setPadding(dp(8), dp(4), dp(8), dp(4));
+        backButton = iconButton(R.drawable.ic_back, "Geri", this::back);
+        forwardButton = iconButton(R.drawable.ic_forward, "İleri", () -> current.session.goForward());
+        bar.addView(backButton, weight());
+        bar.addView(forwardButton, weight());
+        bar.addView(iconButton(R.drawable.ic_home, "Ana sayfa", this::goHome), weight());
+        FrameLayout tabsSlot = new FrameLayout(this);
+        tabsSlot.setBackground(ripple());
+        tabsSlot.setContentDescription("Sekmeler");
+        tabsSlot.setOnClickListener(v -> openTabSwitcher());
+        tabButton = text("1", 12, color(R.color.text));
+        tabButton.setGravity(Gravity.CENTER);
+        tabButton.setTypeface(Typeface.DEFAULT_BOLD);
+        GradientDrawable box = rounded(Color.TRANSPARENT, 6);
+        box.setStroke(dp(2), color(R.color.text));
+        tabButton.setBackground(box);
+        tabsSlot.addView(tabButton, new FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER));
+        bar.addView(tabsSlot, weight());
+        bar.addView(iconButton(R.drawable.ic_more, "Menü", this::showMenu), weight());
+        root.addView(bar);
+
         setContentView(root);
     }
 
-    private Button button(String text, View.OnClickListener onClick) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        b.setOnClickListener(onClick);
-        return b;
+    private void buildFindBar(LinearLayout root) {
+        findBar = new LinearLayout(this);
+        findBar.setGravity(Gravity.CENTER_VERTICAL);
+        findBar.setPadding(dp(16), 0, dp(8), 0);
+        findBar.setBackgroundColor(color(R.color.surface));
+        findBar.setVisibility(View.GONE);
+        findInput = new EditText(this);
+        findInput.setSingleLine(true);
+        findInput.setHint("Sayfada bul");
+        findInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        findInput.setOnEditorActionListener((v, id, e) -> { find(0); return true; });
+        findBar.addView(findInput, weight());
+        findCount = text("", 13, color(R.color.muted));
+        findBar.addView(findCount);
+        findBar.addView(iconButton(R.drawable.ic_back, "Önceki", () -> find(GeckoSession.FINDER_FIND_BACKWARDS)), square(44));
+        findBar.addView(iconButton(R.drawable.ic_forward, "Sonraki", () -> find(0)), square(44));
+        findBar.addView(iconButton(R.drawable.ic_close, "Kapat", this::closeFind), square(44));
+        root.addView(findBar);
+    }
+
+    private void find(int flags) {
+        String query = findInput.getText().toString();
+        if (query.isEmpty()) return;
+        current.session.getFinder().find(query, flags)
+                .accept(r -> { if (r != null) findCount.setText(r.current + "/" + r.total); });
+    }
+
+    private void closeFind() {
+        if (current != null) current.session.getFinder().clear();
+        findBar.setVisibility(View.GONE);
+        findCount.setText("");
+        findInput.setText("");
+    }
+
+    private static String shortUrl(Tab tab) {
+        if (tab.home) return "";
+        if (!tab.url.startsWith("http")) return tab.url;
+        String host = Uri.parse(tab.url).getHost();
+        if (host == null) return tab.url;
+        return host.startsWith("www.") ? host.substring(4) : host;
+    }
+
+    /** Cubuklari ve ana ekrani gecerli sekmeye gore gunceller. */
+    private void refreshUi() {
+        if (current == null) return;
+        if (!address.hasFocus()) address.setText(shortUrl(current));
+        siteIcon.setImageResource(current.priv ? R.drawable.ic_private
+                : !current.home && current.secure ? R.drawable.ic_lock : R.drawable.ic_search);
+        reloadButton.setVisibility(current.home ? View.INVISIBLE : View.VISIBLE);
+        backButton.setAlpha(current.canBack || !current.home ? 1f : 0.3f);
+        forwardButton.setAlpha(current.canForward ? 1f : 0.3f);
+        forwardButton.setEnabled(current.canForward);
+        tabButton.setText(String.valueOf(tabs.size()));
+        if (current.home) buildHome();
+        homeView.setVisibility(current.home ? View.VISIBLE : View.GONE);
+    }
+
+    private void buildHome() {
+        homeContent.removeAllViews();
+        boolean priv = current.priv;
+        homeView.setBackgroundColor(color(priv ? R.color.private_bg : R.color.bg));
+        int main = priv ? Color.WHITE : color(R.color.text);
+        int soft = priv ? 0xFFC9C2E8 : color(R.color.muted);
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.logo);
+        LinearLayout.LayoutParams lp = square(84);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        homeContent.addView(logo, lp);
+        TextView title = text(priv ? "Gizli sekme" : "Asrowser", 28, main);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, dp(12), 0, dp(4));
+        homeContent.addView(title);
+        TextView sub = text(priv ? "Geçmiş kaydedilmez. Siteler ve internet sağlayıcın seni yine görebilir."
+                : "İzleyiciler engellenir", 13, soft);
+        sub.setGravity(Gravity.CENTER);
+        homeContent.addView(sub);
+        if (priv) return;
+
+        String[][] sites = {
+                {"YouTube", "https://m.youtube.com/"}, {"Google", "https://www.google.com/"},
+                {"Wikipedia", "https://tr.wikipedia.org/"}, {"X", "https://x.com/"},
+                {"Instagram", "https://www.instagram.com/"}, {"Reddit", "https://www.reddit.com/"},
+                {"GitHub", "https://github.com/"}, {"Eklentiler", "https://addons.mozilla.org/android/"}};
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(4);
+        grid.setPadding(0, dp(28), 0, dp(12));
+        for (String[] site : sites) {
+            LinearLayout cell = column();
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            cell.setPadding(0, dp(10), 0, dp(10));
+            cell.setBackground(ripple());
+            cell.setOnClickListener(v -> load(site[1]));
+            TextView letter = text(site[0].substring(0, 1), 20, color(R.color.accent));
+            letter.setTypeface(Typeface.DEFAULT_BOLD);
+            letter.setGravity(Gravity.CENTER);
+            letter.setBackground(rounded(color(R.color.surface), 18));
+            cell.addView(letter, square(54));
+            TextView label = oneLine(site[0], 12, main);
+            label.setPadding(0, dp(6), 0, 0);
+            cell.addView(label);
+            grid.addView(cell, cellParams());
+        }
+        homeContent.addView(grid, new LinearLayout.LayoutParams(-1, -2));
+
+        List<Store.Item> marks = store.list("yerimi");
+        if (marks.isEmpty()) return;
+        homeContent.addView(text("Yer imleri", 13, soft));
+        for (Store.Item item : marks.subList(0, Math.min(5, marks.size()))) {
+            homeContent.addView(row(R.drawable.ic_star, item.title.isEmpty() ? item.url : item.title, item.url, () -> load(item.url)));
+        }
+    }
+
+    /** Simge, baslik ve istege bagli alt satirdan olusan liste ogesi. */
+    private LinearLayout row(int res, String title, String sub, Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(52));
+        row.setBackground(ripple());
+        row.setOnClickListener(v -> action.run());
+        row.addView(icon(res, color(R.color.accent)), square(48));
+        LinearLayout texts = column();
+        texts.addView(oneLine(title, 15, color(R.color.text)));
+        if (sub != null) texts.addView(oneLine(sub, 12, color(R.color.muted)));
+        row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+        return row;
+    }
+
+    /** Alttan acilan panel. */
+    private Dialog sheet(String title, View body) {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout box = column();
+        box.setPadding(dp(8), dp(10), dp(8), dp(12));
+        box.setBackground(rounded(color(R.color.surface), 24));
+        View handle = new View(this);
+        handle.setBackground(rounded(color(R.color.line), 2));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(40), dp(4));
+        hp.gravity = Gravity.CENTER_HORIZONTAL;
+        box.addView(handle, hp);
+        if (title != null) {
+            TextView t = text(title, 18, color(R.color.text));
+            t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setPadding(dp(14), dp(12), dp(14), dp(8));
+            box.addView(t);
+        }
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(body);
+        box.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
+        dialog.setContentView(box);
+        Window window = dialog.getWindow();
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.setGravity(Gravity.BOTTOM);
+        dialog.show();
+        window.setLayout(-1, -2);
+        return dialog;
     }
 
     private void toast(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
 
-    private void choose(String title, List<String> labels, java.util.function.IntConsumer picked) {
-        new AlertDialog.Builder(this).setTitle(title)
-                .setItems(labels.toArray(new String[0]), (d, i) -> picked.accept(i))
-                .setNegativeButton("Kapat", null).show();
+    private void load(String url) {
+        current.home = false;
+        current.pending = true;
+        current.url = url;
+        current.session.loadUri(url);
+        refreshUi();
+        view.requestFocus();
+    }
+
+    private void goHome() {
+        closeFind();
+        current.session.stop();
+        current.pending = false;
+        current.home = true;
+        current.url = "";
+        current.title = "";
+        current.session.loadUri("about:blank");
+        address.clearFocus();
+        refreshUi();
+    }
+
+    private void back() {
+        if (current.canBack) current.session.goBack();
+        else if (!current.home) goHome();
     }
 
     private void go(String input) {
@@ -149,7 +456,7 @@ public class MainActivity extends Activity {
         if (text.contains("://") || text.startsWith("about:")) url = text;
         else if (text.contains(".") && !text.contains(" ")) url = "https://" + text;
         else url = HOME + "?q=" + Uri.encode(text);
-        current.session.loadUri(url);
+        load(url);
         ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(address.getWindowToken(), 0);
         address.clearFocus();
     }
@@ -171,19 +478,22 @@ public class MainActivity extends Activity {
         Tab tab = createTab(priv);
         tab.session.open(runtime);
         select(tab);
-        tab.session.loadUri(url);
+        if (url != null) load(url);
     }
 
     private void select(Tab tab) {
-        if (current != null && current != tab) current.session.setActive(false);
+        if (current != null && current != tab) {
+            closeFind();
+            current.session.setActive(false);
+        }
         view.releaseSession();
         current = tab;
         view.setSession(tab.session);
         tab.session.setActive(true);
         runtime.getWebExtensionController().setTabActive(tab.session, true);
-        address.setText(tab.url);
         progress.setVisibility(View.INVISIBLE);
-        tabButton.setText(String.valueOf(tabs.size()));
+        address.clearFocus();
+        refreshUi();
     }
 
     private void closeTab(Tab tab) {
@@ -192,38 +502,119 @@ public class MainActivity extends Activity {
         tabs.remove(i);
         if (tab == current) { view.releaseSession(); current = null; }
         tab.session.close();
-        if (tabs.isEmpty()) newTab(HOME, false);
+        if (tabs.isEmpty()) newTab(null, false);
         else if (current == null) select(tabs.get(Math.max(0, i - 1)));
-        else tabButton.setText(String.valueOf(tabs.size()));
+        else refreshUi();
+    }
+
+    private void openTabSwitcher() {
+        Tab shown = current;
+        if (shown.home) { showTabs(); return; }
+        view.capturePixels().accept(bitmap -> {
+            if (bitmap != null) shown.thumb = Bitmap.createScaledBitmap(bitmap,
+                    Math.max(1, bitmap.getWidth() / 3), Math.max(1, bitmap.getHeight() / 3), true);
+            showTabs();
+        }, error -> showTabs());
     }
 
     private void showTabs() {
-        List<String> labels = new ArrayList<>();
-        labels.add("+ Yeni sekme");
-        labels.add("+ Yeni gizli sekme");
-        for (Tab t : tabs) {
-            labels.add((t == current ? "● " : "") + (t.priv ? "[Gizli] " : "") + (t.title.isEmpty() ? t.url : t.title));
+        Dialog dialog = new Dialog(this, R.style.App);
+        LinearLayout page = column();
+        page.setBackgroundColor(color(R.color.bg));
+        page.setFitsSystemWindows(true);
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(20), dp(10), dp(8), dp(6));
+        TextView title = text("Sekmeler (" + tabs.size() + ")", 20, color(R.color.text));
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        head.addView(iconButton(R.drawable.ic_private, "Yeni gizli sekme", () -> { dialog.dismiss(); newTab(null, true); }), square(48));
+        head.addView(iconButton(R.drawable.ic_plus, "Yeni sekme", () -> { dialog.dismiss(); newTab(null, false); }), square(48));
+        head.addView(iconButton(R.drawable.ic_close, "Kapat", dialog::dismiss), square(48));
+        page.addView(head);
+
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(2);
+        grid.setPadding(dp(8), 0, dp(8), dp(16));
+        for (Tab tab : tabs) {
+            LinearLayout card = column();
+            GradientDrawable bg = rounded(color(tab.priv ? R.color.private_bg : R.color.surface), 16);
+            bg.setStroke(dp(2), color(tab == current ? R.color.accent : R.color.line));
+            card.setBackground(bg);
+            card.setPadding(dp(4), 0, dp(4), dp(4));
+            card.setOnClickListener(v -> { dialog.dismiss(); select(tab); });
+            LinearLayout top = new LinearLayout(this);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            String label = tab.home ? (tab.priv ? "Gizli sekme" : "Yeni sekme") : tab.title.isEmpty() ? shortUrl(tab) : tab.title;
+            TextView caption = oneLine(label, 12, tab.priv ? Color.WHITE : color(R.color.text));
+            caption.setPadding(dp(8), 0, 0, 0);
+            top.addView(caption, new LinearLayout.LayoutParams(0, -2, 1));
+            ImageView close = iconButton(R.drawable.ic_close, "Sekmeyi kapat", () -> {
+                dialog.dismiss();
+                closeTab(tab);
+                showTabs();
+            });
+            if (tab.priv) close.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+            top.addView(close, square(40));
+            card.addView(top);
+            ImageView preview = new ImageView(this);
+            if (tab.thumb != null && !tab.home) {
+                preview.setImageBitmap(tab.thumb);
+                preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            } else {
+                preview.setImageResource(R.drawable.logo);
+                preview.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                preview.setPadding(dp(40), dp(40), dp(40), dp(40));
+            }
+            preview.setBackground(rounded(color(R.color.field), 12));
+            preview.setClipToOutline(true);
+            card.addView(preview, new LinearLayout.LayoutParams(-1, dp(180)));
+            GridLayout.LayoutParams gp = cellParams();
+            gp.setMargins(dp(6), dp(6), dp(6), dp(6));
+            grid.addView(card, gp);
         }
-        choose("Sekmeler", labels, i -> {
-            if (i < 2) newTab(HOME, i == 1);
-            else select(tabs.get(i - 2));
-        });
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(grid, new FrameLayout.LayoutParams(-1, -2));
+        page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        dialog.setContentView(page);
+        dialog.show();
+        dialog.getWindow().setLayout(-1, -1);
     }
 
     private void attach(Tab tab) {
         tab.session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
             @Override
             public void onLocationChange(GeckoSession s, String url, List<GeckoSession.PermissionDelegate.ContentPermission> perms, Boolean hasUserGesture) {
-                tab.url = url == null ? "" : url;
-                if (tab == current && !address.hasFocus()) address.setText(tab.url);
+                if (url == null || url.equals("about:blank")) {
+                    // Yeni baslatilan yuklemeyi ilk bos sayfa ezmesin.
+                    if (tab.pending) return;
+                    tab.home = true;
+                    tab.url = "";
+                } else {
+                    tab.pending = false;
+                    tab.home = false;
+                    tab.url = url;
+                }
+                if (tab == current) refreshUi();
             }
 
             @Override
-            public void onCanGoBack(GeckoSession s, boolean canGoBack) { tab.canBack = canGoBack; }
+            public void onCanGoBack(GeckoSession s, boolean canGoBack) {
+                tab.canBack = canGoBack;
+                if (tab == current) refreshUi();
+            }
+
+            @Override
+            public void onCanGoForward(GeckoSession s, boolean canGoForward) {
+                tab.canForward = canGoForward;
+                if (tab == current) refreshUi();
+            }
 
             @Override
             public GeckoResult<GeckoSession> onNewSession(GeckoSession s, String uri) {
                 Tab child = createTab(tab.priv);
+                child.home = false;
+                child.pending = true;
                 // Gecko bu oturumu kendisi acar; acildiktan sonra ekrana bagla.
                 view.post(() -> select(child));
                 return GeckoResult.fromValue(child.session);
@@ -238,8 +629,14 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onSecurityChange(GeckoSession s, SecurityInformation info) {
+                tab.secure = info.isSecure;
+                if (tab == current) refreshUi();
+            }
+
+            @Override
             public void onPageStop(GeckoSession s, boolean success) {
-                if (success && !tab.priv && tab.url.startsWith("http")) store.add("gecmis", tab.title, tab.url);
+                if (success && !tab.home && !tab.priv && tab.url.startsWith("http")) store.add("gecmis", tab.title, tab.url);
             }
         });
         tab.session.setContentDelegate(new GeckoSession.ContentDelegate() {
@@ -308,46 +705,74 @@ public class MainActivity extends Activity {
     // ---------- menu ----------
 
     private void showMenu() {
-        Map<String, Runnable> items = new LinkedHashMap<>();
-        if (current.canBack) items.put("← Geri", () -> current.session.goBack());
-        items.put("→ İleri", () -> current.session.goForward());
-        items.put("⟳ Yenile", () -> current.session.reload());
-        items.put("Ana sayfa", () -> current.session.loadUri(HOME));
-        items.put("Yer imlerine ekle", () -> {
-            store.add("yerimi", current.title, current.url);
-            toast("Eklendi");
-        });
-        items.put("Yer imleri", () -> showList("Yer imleri", "yerimi"));
-        items.put("Geçmiş", () -> showList("Geçmiş", "gecmis"));
-        items.put("İndirilenler", () -> startActivity(new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)));
+        LinearLayout body = column();
+        Dialog[] dialog = new Dialog[1];
+        java.util.function.BiConsumer<Integer, Map.Entry<String, Runnable>> add = (res, item) -> body.addView(
+                row(res, item.getKey(), null, () -> { dialog[0].dismiss(); item.getValue().run(); }));
         Matcher amo = AMO.matcher(current.url);
         if (amo.find()) {
             String slug = amo.group(1);
-            items.put("★ Bu eklentiyi kur", () -> install("https://addons.mozilla.org/firefox/downloads/latest/" + slug + "/latest.xpi"));
+            add.accept(R.drawable.ic_plus, Map.entry("Bu eklentiyi kur",
+                    () -> install("https://addons.mozilla.org/firefox/downloads/latest/" + slug + "/latest.xpi")));
         }
-        items.put("Eklenti mağazası", () -> current.session.loadUri("https://addons.mozilla.org/android/"));
-        items.put("Reklam engelleyici kur (uBlock Origin)", () -> install(UBLOCK));
-        items.put("Eklentilerim", this::showExtensions);
-        List<String> labels = new ArrayList<>(items.keySet());
-        List<Runnable> runs = new ArrayList<>(items.values());
-        choose("Menü", labels, i -> runs.get(i).run());
+        add.accept(R.drawable.ic_plus, Map.entry("Yeni sekme", () -> newTab(null, false)));
+        add.accept(R.drawable.ic_private, Map.entry("Yeni gizli sekme", () -> newTab(null, true)));
+        if (!current.home) {
+            add.accept(R.drawable.ic_star, Map.entry("Yer imlerine ekle", () -> {
+                store.add("yerimi", current.title, current.url);
+                toast("Yer imlerine eklendi");
+            }));
+            add.accept(R.drawable.ic_share, Map.entry("Paylaş", () -> startActivity(Intent.createChooser(
+                    new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, current.url), "Paylaş"))));
+            add.accept(R.drawable.ic_find, Map.entry("Sayfada bul", () -> {
+                findBar.setVisibility(View.VISIBLE);
+                findInput.requestFocus();
+            }));
+            add.accept(R.drawable.ic_desktop, Map.entry(current.desktop ? "Mobil siteye dön" : "Masaüstü sitesi iste", this::toggleDesktop));
+        }
+        add.accept(R.drawable.ic_star, Map.entry("Yer imleri", () -> showList("Yer imleri", "yerimi")));
+        add.accept(R.drawable.ic_history, Map.entry("Geçmiş", () -> showList("Geçmiş", "gecmis")));
+        add.accept(R.drawable.ic_download, Map.entry("İndirilenler", () -> startActivity(new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))));
+        add.accept(R.drawable.ic_puzzle, Map.entry("Eklentilerim", this::showExtensions));
+        add.accept(R.drawable.ic_search, Map.entry("Eklenti mağazası", () -> load("https://addons.mozilla.org/android/")));
+        add.accept(R.drawable.ic_shield, Map.entry("Reklam engelleyici kur (uBlock Origin)", () -> install(UBLOCK)));
+        dialog[0] = sheet(null, body);
     }
 
-    private void showList(String title, String key) {
+    private void toggleDesktop() {
+        current.desktop = !current.desktop;
+        current.session.getSettings().setUserAgentMode(current.desktop
+                ? GeckoSessionSettings.USER_AGENT_MODE_DESKTOP : GeckoSessionSettings.USER_AGENT_MODE_MOBILE);
+        current.session.getSettings().setViewportMode(current.desktop
+                ? GeckoSessionSettings.VIEWPORT_MODE_DESKTOP : GeckoSessionSettings.VIEWPORT_MODE_MOBILE);
+        current.session.reload();
+    }
+
+    private void showList(String heading, String key) {
         List<Store.Item> items = store.list(key);
-        List<String> labels = new ArrayList<>();
-        for (Store.Item i : items) labels.add((i.title.isEmpty() ? i.url : i.title) + "\n" + i.url);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(title)
-                .setItems(labels.toArray(new String[0]), (d, i) -> current.session.loadUri(items.get(i).url))
-                .setPositiveButton("Tümünü sil", (d, w) -> store.clear(key))
-                .setNegativeButton("Kapat", null).create();
-        dialog.show();
-        dialog.getListView().setOnItemLongClickListener((p, v, i, id) -> {
-            store.remove(key, items.get(i).url);
-            dialog.dismiss();
-            toast("Silindi");
-            return true;
-        });
+        LinearLayout body = column();
+        Dialog[] dialog = new Dialog[1];
+        if (items.isEmpty()) {
+            TextView empty = text("Henüz bir şey yok", 14, color(R.color.muted));
+            empty.setPadding(dp(14), dp(16), dp(14), dp(24));
+            body.addView(empty);
+        } else {
+            body.addView(row(R.drawable.ic_close, "Tümünü sil", null, () -> new AlertDialog.Builder(this)
+                    .setMessage(heading + " tamamen silinsin mi?")
+                    .setPositiveButton("Sil", (d, w) -> { store.clear(key); dialog[0].dismiss(); refreshUi(); })
+                    .setNegativeButton("Vazgeç", null).show()));
+        }
+        for (Store.Item item : items) {
+            LinearLayout entry = row(key.equals("gecmis") ? R.drawable.ic_history : R.drawable.ic_star,
+                    item.title.isEmpty() ? item.url : item.title, item.url, () -> { dialog[0].dismiss(); load(item.url); });
+            entry.addView(iconButton(R.drawable.ic_close, "Sil", () -> {
+                store.remove(key, item.url);
+                body.removeView(entry);
+                refreshUi();
+            }), square(48));
+            body.addView(entry);
+        }
+        dialog[0] = sheet(heading, body);
     }
 
     // ---------- eklentiler ----------
@@ -427,6 +852,8 @@ public class MainActivity extends Activity {
             @Override
             public GeckoResult<GeckoSession> onNewTab(WebExtension source, WebExtension.CreateTabDetails details) {
                 Tab tab = createTab(false);
+                tab.home = false;
+                tab.pending = true;
                 view.post(() -> select(tab));
                 return GeckoResult.fromValue(tab.session);
             }
@@ -487,42 +914,48 @@ public class MainActivity extends Activity {
     }
 
     private void showExtensions() {
-        List<WebExtension> list = new ArrayList<>(extensions.values());
-        if (list.isEmpty()) { toast("Henüz eklenti yok"); return; }
-        List<String> labels = new ArrayList<>();
-        for (WebExtension e : list) labels.add(name(e) + (e.metaData.enabled ? "" : " (kapalı)"));
-        choose("Eklentilerim", labels, i -> showExtension(list.get(i)));
+        LinearLayout body = column();
+        Dialog[] dialog = new Dialog[1];
+        for (WebExtension e : extensions.values()) {
+            body.addView(row(R.drawable.ic_puzzle, name(e), e.metaData.enabled ? "Açık" : "Kapalı",
+                    () -> { dialog[0].dismiss(); showExtension(e); }));
+        }
+        body.addView(row(R.drawable.ic_plus, "Yeni eklenti bul", null,
+                () -> { dialog[0].dismiss(); load("https://addons.mozilla.org/android/"); }));
+        dialog[0] = sheet("Eklentilerim", body);
     }
 
     private void showExtension(WebExtension e) {
         WebExtensionController controller = runtime.getWebExtensionController();
         int source = WebExtensionController.EnableSource.USER;
-        List<String> labels = new ArrayList<>();
-        labels.add("Aç (eklenti penceresi)");
-        labels.add("Ayarlar");
-        labels.add(e.metaData.enabled ? "Devre dışı bırak" : "Etkinleştir");
-        labels.add("Kaldır");
-        choose(name(e), labels, i -> {
-            if (i == 0) {
-                WebExtension.Action action = actions.get(e.id);
-                if (action != null) action.click();
-                else toast("Bu eklentinin penceresi yok");
-            } else if (i == 1) {
-                openOptions(e);
-            } else if (i == 2) {
-                (e.metaData.enabled ? controller.disable(e, source) : controller.enable(e, source))
-                        .accept(x -> refreshExtensions());
-            } else {
-                controller.uninstall(e).accept(x -> refreshExtensions());
-            }
-        });
+        LinearLayout body = column();
+        Dialog[] dialog = new Dialog[1];
+        body.addView(row(R.drawable.ic_puzzle, "Eklenti penceresini aç", null, () -> {
+            dialog[0].dismiss();
+            WebExtension.Action action = actions.get(e.id);
+            if (action != null) action.click();
+            else toast("Bu eklentinin penceresi yok");
+        }));
+        body.addView(row(R.drawable.ic_more, "Ayarlar", null, () -> { dialog[0].dismiss(); openOptions(e); }));
+        body.addView(row(R.drawable.ic_shield, e.metaData.enabled ? "Devre dışı bırak" : "Etkinleştir", null, () -> {
+            dialog[0].dismiss();
+            (e.metaData.enabled ? controller.disable(e, source) : controller.enable(e, source))
+                    .accept(x -> refreshExtensions());
+        }));
+        body.addView(row(R.drawable.ic_close, "Kaldır", null, () -> {
+            dialog[0].dismiss();
+            controller.uninstall(e).accept(x -> refreshExtensions());
+        }));
+        dialog[0] = sheet(name(e), body);
     }
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (current.canBack) current.session.goBack();
+            if (findBar.getVisibility() == View.VISIBLE) closeFind();
+            else if (current.canBack) current.session.goBack();
             else if (tabs.size() > 1) closeTab(current);
+            else if (!current.home) goHome();
             else finish();
             return true;
         }
