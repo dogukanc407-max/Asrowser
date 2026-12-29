@@ -1,14 +1,14 @@
 plugins { id 'com.android.application' }
 android {
-    namespace 'com.tarayici.app'
+    namespace 'com.asrowser.app'
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
-        applicationId 'com.tarayici.app'
+        applicationId 'com.asrowser.app'
         minSdk 29
         targetSdk 36
-        versionCode 1
-        versionName '1.0'
-        ndk { abiFilters 'arm64-v8a' }
+        versionCode 2
+        versionName '2.0'
+        ndk { abiFilters project.findProperty('abi') ?: 'arm64-v8a' }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

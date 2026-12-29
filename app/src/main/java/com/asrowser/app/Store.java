@@ -1,4 +1,4 @@
-package com.tarayici.app;
+package com.asrowser.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;

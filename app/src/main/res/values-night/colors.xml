@@ -1,0 +1,10 @@
+<resources>
+    <color name="bg">#0F0F18</color>
+    <color name="surface">#191926</color>
+    <color name="field">#252536</color>
+    <color name="text">#F1F1F8</color>
+    <color name="muted">#9C9CB3</color>
+    <color name="accent">#9D90FF</color>
+    <color name="line">#2C2C40</color>
+    <color name="private_bg">#2A1F4D</color>
+</resources>
