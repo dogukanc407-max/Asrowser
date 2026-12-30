@@ -3,6 +3,27 @@ package com.asrowser.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.app.DownloadManager;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Canvas;
+import android.os.Message;
+import android.provider.Settings;
+import android.view.autofill.AutofillManager;
+import android.webkit.CookieManager;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.URLUtil;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebStorage;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import org.mozilla.geckoview.StorageController;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -55,23 +76,27 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class MainActivity extends Activity {
-    private static final String HOME = "https://duckduckgo.com/";
     private static final String UBLOCK = "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi";
     private static final Pattern AMO = Pattern.compile("^https://addons\\.mozilla\\.org/(?:[^/]+/)?(?:firefox|android)/addon/([^/?#]+)");
 
     private static GeckoRuntime runtime;
 
     private static final class Tab {
-        GeckoSession session;
+        GeckoSession session;   // Firefox motoru
+        WebView web;            // Android WebView (session == null iken)
+        Bundle saved;
         String url = "", title = "";
         boolean priv, canBack, canForward, secure, desktop, pending, home = true;
         Bitmap thumb;
     }
 
-    private final List<Tab> tabs = new ArrayList<>();
+    private static final List<Tab> tabs = new ArrayList<>();
     private final Map<String, WebExtension> extensions = new LinkedHashMap<>();
     private final Map<String, WebExtension.Action> actions = new LinkedHashMap<>();
-    private Tab current;
+    private static Tab current;
+    private static boolean reopenSettings;
+    private SharedPreferences prefs;
+    private FrameLayout webHolder;
     private Store store;
     private GeckoView view;
     private EditText address, findInput;
@@ -82,10 +107,32 @@ public class MainActivity extends Activity {
     private ScrollView homeView;
     private LinearLayout homeContent;
 
+    private static final String[] THEMES = {"Sistem", "Açık", "Koyu"};
+    private static final String[][] SEARCH = {
+            {"DuckDuckGo", "https://duckduckgo.com/?q="}, {"Google", "https://www.google.com/search?q="},
+            {"Bing", "https://www.bing.com/search?q="}, {"Brave", "https://search.brave.com/search?q="}};
+    private static final String[] ENGINES = {"GeckoView (Firefox, eklenti destekli)", "Android WebView"};
+    private static final String[] ACCENTS = {"Mor", "Mavi", "Yeşil", "Turuncu", "Pembe"};
+    private static final int[] ACCENT_LIGHT = {0xFF5B4BE7, 0xFF1A73E8, 0xFF0F8A5F, 0xFFD9630A, 0xFFC93384};
+    private static final int[] ACCENT_DARK = {0xFF9D90FF, 0xFF8AB4F8, 0xFF5FD3A6, 0xFFFFA45C, 0xFFFF86C2};
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        int theme = base.getSharedPreferences("ayar", Context.MODE_PRIVATE).getInt("tema", 0);
+        if (theme != 0) {
+            Configuration c = new Configuration(base.getResources().getConfiguration());
+            c.uiMode = (c.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                    | (theme == 2 ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+            base = base.createConfigurationContext(c);
+        }
+        super.attachBaseContext(base);
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         store = new Store(this);
+        prefs = getSharedPreferences("ayar", Context.MODE_PRIVATE);
         if (runtime == null) {
             GeckoRuntimeSettings settings = new GeckoRuntimeSettings.Builder()
                     .contentBlocking(new ContentBlocking.Settings.Builder()
@@ -95,10 +142,27 @@ public class MainActivity extends Activity {
                     .build();
             runtime = GeckoRuntime.create(getApplicationContext(), settings);
         }
+        applyWebTheme();
         buildUi();
         setUpExtensions();
         Uri link = getIntent().getData();
-        newTab(link != null ? link.toString() : null, false);
+        if (tabs.isEmpty()) {
+            current = null;
+            newTab(link != null ? link.toString() : null, false);
+        } else {
+            for (Tab t : tabs) {
+                if (t.session != null) attach(t);
+                else createWebView(t);
+            }
+            Tab shown = current != null ? current : tabs.get(0);
+            current = null;
+            select(shown);
+            if (state == null && link != null) newTab(link.toString(), false);
+        }
+        if (reopenSettings) {
+            reopenSettings = false;
+            showSettings();
+        }
     }
 
     @Override
@@ -110,7 +174,23 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         view.releaseSession();
-        for (Tab t : tabs) t.session.close();
+        webHolder.removeAllViews();
+        for (Tab t : tabs) {
+            if (isFinishing()) {
+                if (t.session != null) t.session.close();
+            } else if (t.web != null) {
+                t.saved = new Bundle();
+                t.web.saveState(t.saved);
+            }
+            if (t.web != null) {
+                t.web.destroy();
+                t.web = null;
+            }
+        }
+        if (isFinishing()) {
+            tabs.clear();
+            current = null;
+        }
         super.onDestroy();
     }
 
@@ -118,7 +198,12 @@ public class MainActivity extends Activity {
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
-    private int color(int id) { return getColor(id); }
+    private int color(int id) {
+        if (id != R.color.accent) return getColor(id);
+        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        return (dark ? ACCENT_DARK : ACCENT_LIGHT)[prefs.getInt("renk", 0)];
+    }
 
     private GradientDrawable rounded(int fill, int radius) {
         GradientDrawable d = new GradientDrawable();
@@ -211,7 +296,7 @@ public class MainActivity extends Activity {
             if (focus) address.selectAll();
         });
         pill.addView(address, weight());
-        reloadButton = iconButton(R.drawable.ic_reload, "Yenile", () -> current.session.reload());
+        reloadButton = iconButton(R.drawable.ic_reload, "Yenile", this::reload);
         pill.addView(reloadButton, square(48));
         topBar.addView(pill);
         root.addView(topBar);
@@ -227,6 +312,8 @@ public class MainActivity extends Activity {
         FrameLayout content = new FrameLayout(this);
         view = new GeckoView(this);
         content.addView(view);
+        webHolder = new FrameLayout(this);
+        content.addView(webHolder);
         homeView = new ScrollView(this);
         homeView.setFillViewport(true);
         homeContent = column();
@@ -240,7 +327,7 @@ public class MainActivity extends Activity {
         bar.setBackgroundColor(color(R.color.surface));
         bar.setPadding(dp(8), dp(4), dp(8), dp(4));
         backButton = iconButton(R.drawable.ic_back, "Geri", this::back);
-        forwardButton = iconButton(R.drawable.ic_forward, "İleri", () -> current.session.goForward());
+        forwardButton = iconButton(R.drawable.ic_forward, "İleri", this::forward);
         bar.addView(backButton, weight());
         bar.addView(forwardButton, weight());
         bar.addView(iconButton(R.drawable.ic_home, "Ana sayfa", this::goHome), weight());
@@ -285,12 +372,25 @@ public class MainActivity extends Activity {
     private void find(int flags) {
         String query = findInput.getText().toString();
         if (query.isEmpty()) return;
+        if (current.web != null) {
+            if (!query.equals(findCount.getTag())) {
+                findCount.setTag(query);
+                current.web.findAllAsync(query);
+            } else {
+                current.web.findNext(flags == 0);
+            }
+            return;
+        }
         current.session.getFinder().find(query, flags)
                 .accept(r -> { if (r != null) findCount.setText(r.current + "/" + r.total); });
     }
 
     private void closeFind() {
-        if (current != null) current.session.getFinder().clear();
+        if (current != null) {
+            if (current.web != null) current.web.clearMatches();
+            else current.session.getFinder().clear();
+        }
+        findCount.setTag(null);
         findBar.setVisibility(View.GONE);
         findCount.setText("");
         findInput.setText("");
@@ -427,26 +527,41 @@ public class MainActivity extends Activity {
         current.home = false;
         current.pending = true;
         current.url = url;
-        current.session.loadUri(url);
+        if (current.web != null) current.web.loadUrl(url);
+        else current.session.loadUri(url);
         refreshUi();
-        view.requestFocus();
+        (current.web != null ? current.web : view).requestFocus();
     }
 
     private void goHome() {
         closeFind();
-        current.session.stop();
+        if (current.web != null) current.web.stopLoading();
+        else current.session.stop();
         current.pending = false;
         current.home = true;
         current.url = "";
         current.title = "";
-        current.session.loadUri("about:blank");
+        if (current.web != null) current.web.loadUrl("about:blank");
+        else current.session.loadUri("about:blank");
         address.clearFocus();
         refreshUi();
     }
 
     private void back() {
-        if (current.canBack) current.session.goBack();
-        else if (!current.home) goHome();
+        if (current.canBack) {
+            if (current.web != null) current.web.goBack();
+            else current.session.goBack();
+        } else if (!current.home) goHome();
+    }
+
+    private void forward() {
+        if (current.web != null) current.web.goForward();
+        else current.session.goForward();
+    }
+
+    private void reload() {
+        if (current.web != null) current.web.reload();
+        else current.session.reload();
     }
 
     private void go(String input) {
@@ -455,7 +570,7 @@ public class MainActivity extends Activity {
         String url;
         if (text.contains("://") || text.startsWith("about:")) url = text;
         else if (text.contains(".") && !text.contains(" ")) url = "https://" + text;
-        else url = HOME + "?q=" + Uri.encode(text);
+        else url = SEARCH[prefs.getInt("arama", 0)][1] + Uri.encode(text);
         load(url);
         ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(address.getWindowToken(), 0);
         address.clearFocus();
@@ -463,20 +578,29 @@ public class MainActivity extends Activity {
 
     // ---------- sekmeler ----------
 
-    private Tab createTab(boolean priv) {
+    private Tab createTab(boolean priv, boolean web) {
         Tab tab = new Tab();
         tab.priv = priv;
-        tab.session = new GeckoSession(new GeckoSessionSettings.Builder()
-                .usePrivateMode(priv).useTrackingProtection(true).build());
-        attach(tab);
-        for (WebExtension e : extensions.values()) attachTabDelegate(tab, e);
+        if (web) {
+            createWebView(tab);
+        } else {
+            tab.session = new GeckoSession(new GeckoSessionSettings.Builder()
+                    .usePrivateMode(priv).useTrackingProtection(true).build());
+            attach(tab);
+            for (WebExtension e : extensions.values()) attachTabDelegate(tab, e);
+        }
         tabs.add(tab);
         return tab;
     }
 
+    /** Gizli sekmeler her zaman GeckoView: WebView'da ayri gizli oturum yok. */
     private void newTab(String url, boolean priv) {
-        Tab tab = createTab(priv);
-        tab.session.open(runtime);
+        newTab(url, priv, !priv && prefs.getInt("motor", 0) == 1);
+    }
+
+    private void newTab(String url, boolean priv, boolean web) {
+        Tab tab = createTab(priv, web);
+        if (tab.session != null) tab.session.open(runtime);
         select(tab);
         if (url != null) load(url);
     }
@@ -484,13 +608,22 @@ public class MainActivity extends Activity {
     private void select(Tab tab) {
         if (current != null && current != tab) {
             closeFind();
-            current.session.setActive(false);
+            if (current.session != null) current.session.setActive(false);
+            else current.web.onPause();
         }
         view.releaseSession();
+        webHolder.removeAllViews();
         current = tab;
-        view.setSession(tab.session);
-        tab.session.setActive(true);
-        runtime.getWebExtensionController().setTabActive(tab.session, true);
+        if (tab.session != null) {
+            view.setVisibility(View.VISIBLE);
+            view.setSession(tab.session);
+            tab.session.setActive(true);
+            runtime.getWebExtensionController().setTabActive(tab.session, true);
+        } else {
+            view.setVisibility(View.GONE);
+            webHolder.addView(tab.web);
+            tab.web.onResume();
+        }
         progress.setVisibility(View.INVISIBLE);
         address.clearFocus();
         refreshUi();
@@ -500,16 +633,278 @@ public class MainActivity extends Activity {
         int i = tabs.indexOf(tab);
         if (i < 0) return;
         tabs.remove(i);
-        if (tab == current) { view.releaseSession(); current = null; }
-        tab.session.close();
+        if (tab == current) {
+            view.releaseSession();
+            webHolder.removeAllViews();
+            current = null;
+        }
+        if (tab.session != null) tab.session.close();
+        else tab.web.destroy();
         if (tabs.isEmpty()) newTab(null, false);
         else if (current == null) select(tabs.get(Math.max(0, i - 1)));
         else refreshUi();
     }
 
+    // ---------- Android WebView ----------
+
+    /** Adres degisimi; iki motor da kullanir. */
+    private void located(Tab tab, String url) {
+        if (url == null || url.equals("about:blank")) {
+            if (tab.pending) return;
+            tab.home = true;
+            tab.url = "";
+        } else {
+            tab.pending = false;
+            tab.home = false;
+            tab.url = url;
+        }
+        if (tab == current) refreshUi();
+    }
+
+    private void createWebView(Tab tab) {
+        WebView web = new WebView(this);
+        tab.web = web;
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setSupportMultipleWindows(true);
+        settings.setBuiltInZoomControls(true);
+        settings.setDisplayZoomControls(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        if (tab.desktop) applyWebDesktop(tab);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
+                String scheme = String.valueOf(request.getUrl().getScheme());
+                if (scheme.equals("http") || scheme.equals("https")) return false;
+                if (request.hasGesture() && (scheme.equals("tel") || scheme.equals("mailto") || scheme.equals("market"))) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); }
+                    catch (ActivityNotFoundException e) { toast("Bunu açacak uygulama yok"); }
+                }
+                return true;
+            }
+
+            @Override
+            public void doUpdateVisitedHistory(WebView v, String url, boolean isReload) {
+                tab.canBack = v.canGoBack();
+                tab.canForward = v.canGoForward();
+                tab.secure = url.startsWith("https://");
+                located(tab, url);
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (!tab.home && url.startsWith("http")) store.add("gecmis", tab.title, url);
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
+                boolean shown = tab == current;
+                if (shown) webHolder.removeAllViews();
+                v.destroy();
+                createWebView(tab);
+                if (!tab.url.isEmpty()) tab.web.loadUrl(tab.url);
+                if (shown) select(tab);
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView v, int value) {
+                if (tab != current) return;
+                progress.setProgress(value);
+                progress.setVisibility(value < 100 ? View.VISIBLE : View.INVISIBLE);
+            }
+
+            @Override
+            public void onReceivedTitle(WebView v, String title) { tab.title = title == null ? "" : title; }
+
+            @Override
+            public boolean onCreateWindow(WebView v, boolean dialog, boolean userGesture, Message result) {
+                if (!userGesture) return false;
+                Tab child = createTab(false, true);
+                child.home = false;
+                child.pending = true;
+                ((WebView.WebViewTransport) result.obj).setWebView(child.web);
+                result.sendToTarget();
+                view.post(() -> select(child));
+                return true;
+            }
+
+            @Override
+            public void onCloseWindow(WebView v) { closeTab(tab); }
+        });
+        web.setFindListener((active, total, done) -> {
+            if (tab == current) findCount.setText((total == 0 ? 0 : active + 1) + "/" + total);
+        });
+        web.setDownloadListener((url, agent, disposition, mime, length) -> askWebDownload(url, agent, disposition, mime));
+        if (tab.saved != null) {
+            web.restoreState(tab.saved);
+            tab.saved = null;
+        }
+    }
+
+    private void askWebDownload(String url, String agent, String disposition, String mime) {
+        if (!url.startsWith("http")) {
+            toast("WebView bu indirme türünü desteklemiyor. Ayarlardan GeckoView'ı seç.");
+            return;
+        }
+        String file = URLUtil.guessFileName(url, disposition, mime);
+        new AlertDialog.Builder(this).setTitle("İndirilsin mi?").setMessage(file + "\n\n" + Uri.parse(url).getHost())
+                .setPositiveButton("İndir", (d, w) -> {
+                    DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url))
+                            .addRequestHeader("User-Agent", agent)
+                            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, file);
+                    String cookie = CookieManager.getInstance().getCookie(url);
+                    if (cookie != null) request.addRequestHeader("Cookie", cookie);
+                    ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(request);
+                })
+                .setNegativeButton("Vazgeç", null).show();
+    }
+
+    private void applyWebDesktop(Tab tab) {
+        WebSettings settings = tab.web.getSettings();
+        String mobile = WebSettings.getDefaultUserAgent(this);
+        settings.setUserAgentString(tab.desktop
+                ? mobile.replaceFirst("\\([^)]*\\)", "(X11; Linux x86_64)").replace(" Mobile", "") : null);
+        settings.setUseWideViewPort(tab.desktop);
+        settings.setLoadWithOverviewMode(tab.desktop);
+    }
+
+    // ---------- ayarlar ----------
+
+    private void applyWebTheme() {
+        int theme = prefs.getInt("tema", 0);
+        runtime.getSettings().setPreferredColorScheme(theme == 1 ? GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
+                : theme == 2 ? GeckoRuntimeSettings.COLOR_SCHEME_DARK : GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM);
+    }
+
+    private void pick(String title, String[] options, String key, Runnable after) {
+        new AlertDialog.Builder(this).setTitle(title)
+                .setSingleChoiceItems(options, prefs.getInt(key, 0), (d, i) -> {
+                    d.dismiss();
+                    prefs.edit().putInt(key, i).commit();
+                    after.run();
+                })
+                .setNegativeButton("Vazgeç", null).show();
+    }
+
+    private String passwordManagerName() {
+        AutofillManager manager = getSystemService(AutofillManager.class);
+        ComponentName service = manager == null ? null : manager.getAutofillServiceComponentName();
+        if (service == null) return "Seçili değil";
+        try {
+            PackageManager pm = getPackageManager();
+            return pm.getApplicationLabel(pm.getApplicationInfo(service.getPackageName(), 0)).toString();
+        } catch (PackageManager.NameNotFoundException e) {
+            return "Seçili (adı okunamadı)";
+        }
+    }
+
+    private void choosePasswordManager() {
+        try {
+            startActivityForResult(new Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE,
+                    Uri.parse("package:" + getPackageName())), 1);
+        } catch (ActivityNotFoundException e) {
+            toast("Telefon ayarlarında \"otomatik doldurma\" diye aratıp seç");
+            startActivity(new Intent(Settings.ACTION_SETTINGS));
+        }
+    }
+
+    private void showSettings() {
+        Dialog dialog = new Dialog(this, R.style.App);
+        LinearLayout page = column();
+        page.setBackgroundColor(color(R.color.bg));
+        page.setFitsSystemWindows(true);
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(iconButton(R.drawable.ic_back, "Kapat", dialog::dismiss), square(52));
+        TextView title = text("Ayarlar", 20, color(R.color.text));
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        head.addView(title);
+        page.addView(head);
+
+        LinearLayout body = column();
+        body.setPadding(dp(8), 0, dp(8), dp(24));
+        Runnable redraw = () -> { dialog.dismiss(); showSettings(); };
+        Runnable restyle = () -> { dialog.dismiss(); reopenSettings = true; recreate(); };
+
+        section(body, "Görünüm");
+        body.addView(row(R.drawable.ic_desktop, "Tema", THEMES[prefs.getInt("tema", 0)],
+                () -> pick("Tema", THEMES, "tema", restyle)));
+        body.addView(row(R.drawable.ic_star, "Vurgu rengi", ACCENTS[prefs.getInt("renk", 0)],
+                () -> pick("Vurgu rengi", ACCENTS, "renk", restyle)));
+
+        section(body, "Tarama");
+        String[] searchNames = new String[SEARCH.length];
+        for (int i = 0; i < SEARCH.length; i++) searchNames[i] = SEARCH[i][0];
+        body.addView(row(R.drawable.ic_search, "Arama motoru", searchNames[prefs.getInt("arama", 0)],
+                () -> pick("Arama motoru", searchNames, "arama", redraw)));
+        body.addView(row(R.drawable.ic_puzzle, "Tarayıcı motoru", ENGINES[prefs.getInt("motor", 0)],
+                () -> pick("Tarayıcı motoru", ENGINES, "motor", () -> {
+                    redraw.run();
+                    toast("Yeni açtığın sekmelerde geçerli olur");
+                })));
+        TextView note = text("WebView sekmelerinde eklentiler, reklam ve izleyici engelleme çalışmaz. Gizli sekmeler her zaman GeckoView kullanır.",
+                12, color(R.color.muted));
+        note.setPadding(dp(48), 0, dp(14), dp(8));
+        body.addView(note);
+
+        section(body, "Şifreler");
+        body.addView(row(R.drawable.ic_lock, "Şifre yöneticisi", passwordManagerName(), () -> {
+            dialog.dismiss();
+            choosePasswordManager();
+        }));
+
+        section(body, "Gizlilik");
+        body.addView(row(R.drawable.ic_history, "Geçmişi temizle", null, () -> confirmClear("Geçmiş silinsin mi?", () -> store.clear("gecmis"))));
+        body.addView(row(R.drawable.ic_close, "Çerezleri ve site verilerini temizle", "Sitelerden çıkış yapılır",
+                () -> confirmClear("Çerezler ve site verileri silinsin mi?", () -> {
+                    runtime.getStorageController().clearData(StorageController.ClearFlags.ALL);
+                    CookieManager.getInstance().removeAllCookies(null);
+                    WebStorage.getInstance().deleteAllData();
+                })));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(body);
+        page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        dialog.setContentView(page);
+        dialog.show();
+        dialog.getWindow().setLayout(-1, -1);
+    }
+
+    private void section(LinearLayout body, String name) {
+        TextView t = text(name, 13, color(R.color.accent));
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(dp(14), dp(18), 0, dp(4));
+        body.addView(t);
+    }
+
+    private void confirmClear(String question, Runnable action) {
+        new AlertDialog.Builder(this).setMessage(question)
+                .setPositiveButton("Sil", (d, w) -> { action.run(); toast("Silindi"); refreshUi(); })
+                .setNegativeButton("Vazgeç", null).show();
+    }
+
+    // ---------- sekme listesi ----------
+
     private void openTabSwitcher() {
         Tab shown = current;
         if (shown.home) { showTabs(); return; }
+        if (shown.web != null) {
+            if (shown.web.getWidth() > 0 && shown.web.getHeight() > 0) {
+                Bitmap bitmap = Bitmap.createBitmap(shown.web.getWidth() / 3 + 1, shown.web.getHeight() / 3 + 1, Bitmap.Config.RGB_565);
+                Canvas canvas = new Canvas(bitmap);
+                canvas.scale(1 / 3f, 1 / 3f);
+                canvas.translate(-shown.web.getScrollX(), -shown.web.getScrollY());
+                shown.web.draw(canvas);
+                shown.thumb = bitmap;
+            }
+            showTabs();
+            return;
+        }
         view.capturePixels().accept(bitmap -> {
             if (bitmap != null) shown.thumb = Bitmap.createScaledBitmap(bitmap,
                     Math.max(1, bitmap.getWidth() / 3), Math.max(1, bitmap.getHeight() / 3), true);
@@ -585,17 +980,7 @@ public class MainActivity extends Activity {
         tab.session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
             @Override
             public void onLocationChange(GeckoSession s, String url, List<GeckoSession.PermissionDelegate.ContentPermission> perms, Boolean hasUserGesture) {
-                if (url == null || url.equals("about:blank")) {
-                    // Yeni baslatilan yuklemeyi ilk bos sayfa ezmesin.
-                    if (tab.pending) return;
-                    tab.home = true;
-                    tab.url = "";
-                } else {
-                    tab.pending = false;
-                    tab.home = false;
-                    tab.url = url;
-                }
-                if (tab == current) refreshUi();
+                located(tab, url);
             }
 
             @Override
@@ -612,7 +997,7 @@ public class MainActivity extends Activity {
 
             @Override
             public GeckoResult<GeckoSession> onNewSession(GeckoSession s, String uri) {
-                Tab child = createTab(tab.priv);
+                Tab child = createTab(tab.priv, false);
                 child.home = false;
                 child.pending = true;
                 // Gecko bu oturumu kendisi acar; acildiktan sonra ekrana bagla.
@@ -732,15 +1117,21 @@ public class MainActivity extends Activity {
         }
         add.accept(R.drawable.ic_star, Map.entry("Yer imleri", () -> showList("Yer imleri", "yerimi")));
         add.accept(R.drawable.ic_history, Map.entry("Geçmiş", () -> showList("Geçmiş", "gecmis")));
-        add.accept(R.drawable.ic_download, Map.entry("İndirilenler", () -> startActivity(new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))));
+        add.accept(R.drawable.ic_download, Map.entry("İndirilenler", () -> startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))));
         add.accept(R.drawable.ic_puzzle, Map.entry("Eklentilerim", this::showExtensions));
         add.accept(R.drawable.ic_search, Map.entry("Eklenti mağazası", () -> load("https://addons.mozilla.org/android/")));
         add.accept(R.drawable.ic_shield, Map.entry("Reklam engelleyici kur (uBlock Origin)", () -> install(UBLOCK)));
+        add.accept(R.drawable.ic_more, Map.entry("Ayarlar", this::showSettings));
         dialog[0] = sheet(null, body);
     }
 
     private void toggleDesktop() {
         current.desktop = !current.desktop;
+        if (current.web != null) {
+            applyWebDesktop(current);
+            current.web.reload();
+            return;
+        }
         current.session.getSettings().setUserAgentMode(current.desktop
                 ? GeckoSessionSettings.USER_AGENT_MODE_DESKTOP : GeckoSessionSettings.USER_AGENT_MODE_MOBILE);
         current.session.getSettings().setViewportMode(current.desktop
@@ -851,7 +1242,7 @@ public class MainActivity extends Activity {
         extension.setTabDelegate(new WebExtension.TabDelegate() {
             @Override
             public GeckoResult<GeckoSession> onNewTab(WebExtension source, WebExtension.CreateTabDetails details) {
-                Tab tab = createTab(false);
+                Tab tab = createTab(false, false);
                 tab.home = false;
                 tab.pending = true;
                 view.post(() -> select(tab));
@@ -861,7 +1252,7 @@ public class MainActivity extends Activity {
             @Override
             public void onOpenOptionsPage(WebExtension source) { openOptions(source); }
         });
-        for (Tab t : tabs) attachTabDelegate(t, extension);
+        for (Tab t : tabs) if (t.session != null) attachTabDelegate(t, extension);
     }
 
     private void attachTabDelegate(Tab tab, WebExtension extension) {
@@ -900,7 +1291,7 @@ public class MainActivity extends Activity {
 
     private void openOptions(WebExtension e) {
         if (e.metaData.optionsPageUrl == null) toast("Bu eklentinin ayar sayfası yok");
-        else newTab(e.metaData.optionsPageUrl, false);
+        else newTab(e.metaData.optionsPageUrl, false, false);
     }
 
     private void install(String url) {
@@ -953,7 +1344,7 @@ public class MainActivity extends Activity {
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
             if (findBar.getVisibility() == View.VISIBLE) closeFind();
-            else if (current.canBack) current.session.goBack();
+            else if (current.canBack) back();
             else if (tabs.size() > 1) closeTab(current);
             else if (!current.home) goHome();
             else finish();
