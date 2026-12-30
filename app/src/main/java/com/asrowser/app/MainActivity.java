@@ -463,7 +463,8 @@ public class MainActivity extends Activity {
             cell.addView(letter, square(54));
             TextView label = oneLine(site[0], 12, main);
             label.setPadding(0, dp(6), 0, 0);
-            cell.addView(label);
+            label.setGravity(Gravity.CENTER);
+            cell.addView(label, new LinearLayout.LayoutParams(-1, -2));
             grid.addView(cell, cellParams());
         }
         homeContent.addView(grid, new LinearLayout.LayoutParams(-1, -2));
@@ -1102,6 +1103,7 @@ public class MainActivity extends Activity {
         }
         add.accept(R.drawable.ic_plus, Map.entry("Yeni sekme", () -> newTab(null, false)));
         add.accept(R.drawable.ic_private, Map.entry("Yeni gizli sekme", () -> newTab(null, true)));
+        add.accept(R.drawable.ic_more, Map.entry("Ayarlar", this::showSettings));
         if (!current.home) {
             add.accept(R.drawable.ic_star, Map.entry("Yer imlerine ekle", () -> {
                 store.add("yerimi", current.title, current.url);
@@ -1121,7 +1123,6 @@ public class MainActivity extends Activity {
         add.accept(R.drawable.ic_puzzle, Map.entry("Eklentilerim", this::showExtensions));
         add.accept(R.drawable.ic_search, Map.entry("Eklenti mağazası", () -> load("https://addons.mozilla.org/android/")));
         add.accept(R.drawable.ic_shield, Map.entry("Reklam engelleyici kur (uBlock Origin)", () -> install(UBLOCK)));
-        add.accept(R.drawable.ic_more, Map.entry("Ayarlar", this::showSettings));
         dialog[0] = sheet(null, body);
     }
 
