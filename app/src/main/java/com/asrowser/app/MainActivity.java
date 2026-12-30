@@ -71,6 +71,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -107,22 +108,36 @@ public class MainActivity extends Activity {
     private ScrollView homeView;
     private LinearLayout homeContent;
 
-    private static final String[] THEMES = {"Sistem", "Açık", "Koyu"};
     private static final String[][] SEARCH = {
             {"DuckDuckGo", "https://duckduckgo.com/?q="}, {"Google", "https://www.google.com/search?q="},
             {"Bing", "https://www.bing.com/search?q="}, {"Brave", "https://search.brave.com/search?q="}};
-    private static final String[] ENGINES = {"GeckoView (Firefox, eklenti destekli)", "Android WebView"};
-    private static final String[] ACCENTS = {"Mor", "Mavi", "Yeşil", "Turuncu", "Pembe"};
     private static final int[] ACCENT_LIGHT = {0xFF5B4BE7, 0xFF1A73E8, 0xFF0F8A5F, 0xFFD9630A, 0xFFC93384};
     private static final int[] ACCENT_DARK = {0xFF9D90FF, 0xFF8AB4F8, 0xFF5FD3A6, 0xFFFFA45C, 0xFFFF86C2};
 
+    // Sira "dil" ayarinin degeridir; 0 = telefonun dili.
+    private static final String[] LANGUAGE_TAGS = {"", "tr", "en", "de", "fr", "es", "ru"};
+    private static final String[] LANGUAGE_NAMES = {"", "Türkçe", "English", "Deutsch", "Français", "Español", "Русский"};
+
+    private String[] strings(int id) { return getResources().getStringArray(id); }
+
+    private String[] languageNames() {
+        String[] names = LANGUAGE_NAMES.clone();
+        names[0] = getString(R.string.system);
+        return names;
+    }
+
     @Override
     protected void attachBaseContext(Context base) {
-        int theme = base.getSharedPreferences("ayar", Context.MODE_PRIVATE).getInt("tema", 0);
-        if (theme != 0) {
+        SharedPreferences saved = base.getSharedPreferences("ayar", Context.MODE_PRIVATE);
+        int theme = saved.getInt("tema", 0);
+        int language = saved.getInt("dil", 0);
+        if (theme != 0 || language != 0) {
             Configuration c = new Configuration(base.getResources().getConfiguration());
-            c.uiMode = (c.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
-                    | (theme == 2 ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+            if (theme != 0) {
+                c.uiMode = (c.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                        | (theme == 2 ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+            }
+            if (language != 0) c.setLocale(Locale.forLanguageTag(LANGUAGE_TAGS[language]));
             base = base.createConfigurationContext(c);
         }
         super.attachBaseContext(base);
@@ -284,7 +299,7 @@ public class MainActivity extends Activity {
         address.setSingleLine(true);
         address.setTextSize(15);
         address.setBackground(null);
-        address.setHint("Ara veya adres yaz");
+        address.setHint(getString(R.string.address_hint));
         address.setTextColor(color(R.color.text));
         address.setHintTextColor(color(R.color.muted));
         address.setSelectAllOnFocus(true);
@@ -296,7 +311,7 @@ public class MainActivity extends Activity {
             if (focus) address.selectAll();
         });
         pill.addView(address, weight());
-        reloadButton = iconButton(R.drawable.ic_reload, "Yenile", this::reload);
+        reloadButton = iconButton(R.drawable.ic_reload, getString(R.string.reload), this::reload);
         pill.addView(reloadButton, square(48));
         topBar.addView(pill);
         root.addView(topBar);
@@ -326,14 +341,14 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setBackgroundColor(color(R.color.surface));
         bar.setPadding(dp(8), dp(4), dp(8), dp(4));
-        backButton = iconButton(R.drawable.ic_back, "Geri", this::back);
-        forwardButton = iconButton(R.drawable.ic_forward, "İleri", this::forward);
+        backButton = iconButton(R.drawable.ic_back, getString(R.string.back), this::back);
+        forwardButton = iconButton(R.drawable.ic_forward, getString(R.string.forward), this::forward);
         bar.addView(backButton, weight());
         bar.addView(forwardButton, weight());
-        bar.addView(iconButton(R.drawable.ic_home, "Ana sayfa", this::goHome), weight());
+        bar.addView(iconButton(R.drawable.ic_home, getString(R.string.home), this::goHome), weight());
         FrameLayout tabsSlot = new FrameLayout(this);
         tabsSlot.setBackground(ripple());
-        tabsSlot.setContentDescription("Sekmeler");
+        tabsSlot.setContentDescription(getString(R.string.tabs));
         tabsSlot.setOnClickListener(v -> openTabSwitcher());
         tabButton = text("1", 12, color(R.color.text));
         tabButton.setGravity(Gravity.CENTER);
@@ -343,7 +358,7 @@ public class MainActivity extends Activity {
         tabButton.setBackground(box);
         tabsSlot.addView(tabButton, new FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER));
         bar.addView(tabsSlot, weight());
-        bar.addView(iconButton(R.drawable.ic_more, "Menü", this::showMenu), weight());
+        bar.addView(iconButton(R.drawable.ic_more, getString(R.string.menu), this::showMenu), weight());
         root.addView(bar);
 
         setContentView(root);
@@ -357,15 +372,15 @@ public class MainActivity extends Activity {
         findBar.setVisibility(View.GONE);
         findInput = new EditText(this);
         findInput.setSingleLine(true);
-        findInput.setHint("Sayfada bul");
+        findInput.setHint(getString(R.string.find_in_page));
         findInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         findInput.setOnEditorActionListener((v, id, e) -> { find(0); return true; });
         findBar.addView(findInput, weight());
         findCount = text("", 13, color(R.color.muted));
         findBar.addView(findCount);
-        findBar.addView(iconButton(R.drawable.ic_back, "Önceki", () -> find(GeckoSession.FINDER_FIND_BACKWARDS)), square(44));
-        findBar.addView(iconButton(R.drawable.ic_forward, "Sonraki", () -> find(0)), square(44));
-        findBar.addView(iconButton(R.drawable.ic_close, "Kapat", this::closeFind), square(44));
+        findBar.addView(iconButton(R.drawable.ic_back, getString(R.string.previous), () -> find(GeckoSession.FINDER_FIND_BACKWARDS)), square(44));
+        findBar.addView(iconButton(R.drawable.ic_forward, getString(R.string.next), () -> find(0)), square(44));
+        findBar.addView(iconButton(R.drawable.ic_close, getString(R.string.close), this::closeFind), square(44));
         root.addView(findBar);
     }
 
@@ -431,22 +446,22 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = square(84);
         lp.gravity = Gravity.CENTER_HORIZONTAL;
         homeContent.addView(logo, lp);
-        TextView title = text(priv ? "Gizli sekme" : "Asrowser", 28, main);
+        TextView title = text(priv ? getString(R.string.private_tab) : "Asrowser", 28, main);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, dp(12), 0, dp(4));
         homeContent.addView(title);
-        TextView sub = text(priv ? "Geçmiş kaydedilmez. Siteler ve internet sağlayıcın seni yine görebilir."
-                : "İzleyiciler engellenir", 13, soft);
+        TextView sub = text(priv ? getString(R.string.private_note)
+                : getString(R.string.trackers_blocked), 13, soft);
         sub.setGravity(Gravity.CENTER);
         homeContent.addView(sub);
         if (priv) return;
 
         String[][] sites = {
                 {"YouTube", "https://m.youtube.com/"}, {"Google", "https://www.google.com/"},
-                {"Wikipedia", "https://tr.wikipedia.org/"}, {"X", "https://x.com/"},
+                {"Wikipedia", getString(R.string.wiki_url)}, {"X", "https://x.com/"},
                 {"Instagram", "https://www.instagram.com/"}, {"Reddit", "https://www.reddit.com/"},
-                {"GitHub", "https://github.com/"}, {"Eklentiler", "https://addons.mozilla.org/android/"}};
+                {"GitHub", "https://github.com/"}, {getString(R.string.addons), "https://addons.mozilla.org/android/"}};
         GridLayout grid = new GridLayout(this);
         grid.setColumnCount(4);
         grid.setPadding(0, dp(28), 0, dp(12));
@@ -471,7 +486,7 @@ public class MainActivity extends Activity {
 
         List<Store.Item> marks = store.list("yerimi");
         if (marks.isEmpty()) return;
-        homeContent.addView(text("Yer imleri", 13, soft));
+        homeContent.addView(text(getString(R.string.bookmarks), 13, soft));
         for (Store.Item item : marks.subList(0, Math.min(5, marks.size()))) {
             homeContent.addView(row(R.drawable.ic_star, item.title.isEmpty() ? item.url : item.title, item.url, () -> load(item.url)));
         }
@@ -681,7 +696,7 @@ public class MainActivity extends Activity {
                 if (scheme.equals("http") || scheme.equals("https")) return false;
                 if (request.hasGesture() && (scheme.equals("tel") || scheme.equals("mailto") || scheme.equals("market"))) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); }
-                    catch (ActivityNotFoundException e) { toast("Bunu açacak uygulama yok"); }
+                    catch (ActivityNotFoundException e) { toast(getString(R.string.no_app)); }
                 }
                 return true;
             }
@@ -748,12 +763,12 @@ public class MainActivity extends Activity {
 
     private void askWebDownload(String url, String agent, String disposition, String mime) {
         if (!url.startsWith("http")) {
-            toast("WebView bu indirme türünü desteklemiyor. Ayarlardan GeckoView'ı seç.");
+            toast(getString(R.string.webview_no_download));
             return;
         }
         String file = URLUtil.guessFileName(url, disposition, mime);
-        new AlertDialog.Builder(this).setTitle("İndirilsin mi?").setMessage(file + "\n\n" + Uri.parse(url).getHost())
-                .setPositiveButton("İndir", (d, w) -> {
+        new AlertDialog.Builder(this).setTitle(getString(R.string.download_q)).setMessage(file + "\n\n" + Uri.parse(url).getHost())
+                .setPositiveButton(getString(R.string.download), (d, w) -> {
                     DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url))
                             .addRequestHeader("User-Agent", agent)
                             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
@@ -762,7 +777,7 @@ public class MainActivity extends Activity {
                     if (cookie != null) request.addRequestHeader("Cookie", cookie);
                     ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(request);
                 })
-                .setNegativeButton("Vazgeç", null).show();
+                .setNegativeButton(getString(R.string.cancel), null).show();
     }
 
     private void applyWebDesktop(Tab tab) {
@@ -780,6 +795,9 @@ public class MainActivity extends Activity {
         int theme = prefs.getInt("tema", 0);
         runtime.getSettings().setPreferredColorScheme(theme == 1 ? GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
                 : theme == 2 ? GeckoRuntimeSettings.COLOR_SCHEME_DARK : GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM);
+        // Sitelere bildirilen dil; null = telefonun dili.
+        int language = prefs.getInt("dil", 0);
+        runtime.getSettings().setLocales(language == 0 ? null : new String[]{LANGUAGE_TAGS[language]});
     }
 
     private void pick(String title, String[] options, String key, Runnable after) {
@@ -789,18 +807,18 @@ public class MainActivity extends Activity {
                     prefs.edit().putInt(key, i).commit();
                     after.run();
                 })
-                .setNegativeButton("Vazgeç", null).show();
+                .setNegativeButton(getString(R.string.cancel), null).show();
     }
 
     private String passwordManagerName() {
         AutofillManager manager = getSystemService(AutofillManager.class);
         ComponentName service = manager == null ? null : manager.getAutofillServiceComponentName();
-        if (service == null) return "Seçili değil";
+        if (service == null) return getString(R.string.not_selected);
         try {
             PackageManager pm = getPackageManager();
             return pm.getApplicationLabel(pm.getApplicationInfo(service.getPackageName(), 0)).toString();
         } catch (PackageManager.NameNotFoundException e) {
-            return "Seçili (adı okunamadı)";
+            return getString(R.string.selected_unknown);
         }
     }
 
@@ -809,7 +827,7 @@ public class MainActivity extends Activity {
             startActivityForResult(new Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE,
                     Uri.parse("package:" + getPackageName())), 1);
         } catch (ActivityNotFoundException e) {
-            toast("Telefon ayarlarında \"otomatik doldurma\" diye aratıp seç");
+            toast(getString(R.string.search_autofill));
             startActivity(new Intent(Settings.ACTION_SETTINGS));
         }
     }
@@ -821,8 +839,8 @@ public class MainActivity extends Activity {
         page.setFitsSystemWindows(true);
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(iconButton(R.drawable.ic_back, "Kapat", dialog::dismiss), square(52));
-        TextView title = text("Ayarlar", 20, color(R.color.text));
+        head.addView(iconButton(R.drawable.ic_back, getString(R.string.close), dialog::dismiss), square(52));
+        TextView title = text(getString(R.string.settings), 20, color(R.color.text));
         title.setTypeface(Typeface.DEFAULT_BOLD);
         head.addView(title);
         page.addView(head);
@@ -832,37 +850,39 @@ public class MainActivity extends Activity {
         Runnable redraw = () -> { dialog.dismiss(); showSettings(); };
         Runnable restyle = () -> { dialog.dismiss(); reopenSettings = true; recreate(); };
 
-        section(body, "Görünüm");
-        body.addView(row(R.drawable.ic_desktop, "Tema", THEMES[prefs.getInt("tema", 0)],
-                () -> pick("Tema", THEMES, "tema", restyle)));
-        body.addView(row(R.drawable.ic_star, "Vurgu rengi", ACCENTS[prefs.getInt("renk", 0)],
-                () -> pick("Vurgu rengi", ACCENTS, "renk", restyle)));
+        section(body, getString(R.string.appearance));
+        body.addView(row(R.drawable.ic_find, getString(R.string.language), languageNames()[prefs.getInt("dil", 0)],
+                () -> pick(getString(R.string.language), languageNames(), "dil", restyle)));
+        body.addView(row(R.drawable.ic_desktop, getString(R.string.theme), strings(R.array.themes)[prefs.getInt("tema", 0)],
+                () -> pick(getString(R.string.theme), strings(R.array.themes), "tema", restyle)));
+        body.addView(row(R.drawable.ic_star, getString(R.string.accent), strings(R.array.accents)[prefs.getInt("renk", 0)],
+                () -> pick(getString(R.string.accent), strings(R.array.accents), "renk", restyle)));
 
-        section(body, "Tarama");
+        section(body, getString(R.string.browsing));
         String[] searchNames = new String[SEARCH.length];
         for (int i = 0; i < SEARCH.length; i++) searchNames[i] = SEARCH[i][0];
-        body.addView(row(R.drawable.ic_search, "Arama motoru", searchNames[prefs.getInt("arama", 0)],
-                () -> pick("Arama motoru", searchNames, "arama", redraw)));
-        body.addView(row(R.drawable.ic_puzzle, "Tarayıcı motoru", ENGINES[prefs.getInt("motor", 0)],
-                () -> pick("Tarayıcı motoru", ENGINES, "motor", () -> {
+        body.addView(row(R.drawable.ic_search, getString(R.string.search_engine), searchNames[prefs.getInt("arama", 0)],
+                () -> pick(getString(R.string.search_engine), searchNames, "arama", redraw)));
+        body.addView(row(R.drawable.ic_puzzle, getString(R.string.engine), strings(R.array.engines)[prefs.getInt("motor", 0)],
+                () -> pick(getString(R.string.engine), strings(R.array.engines), "motor", () -> {
                     redraw.run();
-                    toast("Yeni açtığın sekmelerde geçerli olur");
+                    toast(getString(R.string.new_tabs_only));
                 })));
-        TextView note = text("WebView sekmelerinde eklentiler, reklam ve izleyici engelleme çalışmaz. Gizli sekmeler her zaman GeckoView kullanır.",
+        TextView note = text(getString(R.string.webview_note),
                 12, color(R.color.muted));
         note.setPadding(dp(48), 0, dp(14), dp(8));
         body.addView(note);
 
-        section(body, "Şifreler");
-        body.addView(row(R.drawable.ic_lock, "Şifre yöneticisi", passwordManagerName(), () -> {
+        section(body, getString(R.string.passwords));
+        body.addView(row(R.drawable.ic_lock, getString(R.string.password_manager), passwordManagerName(), () -> {
             dialog.dismiss();
             choosePasswordManager();
         }));
 
-        section(body, "Gizlilik");
-        body.addView(row(R.drawable.ic_history, "Geçmişi temizle", null, () -> confirmClear("Geçmiş silinsin mi?", () -> store.clear("gecmis"))));
-        body.addView(row(R.drawable.ic_close, "Çerezleri ve site verilerini temizle", "Sitelerden çıkış yapılır",
-                () -> confirmClear("Çerezler ve site verileri silinsin mi?", () -> {
+        section(body, getString(R.string.privacy));
+        body.addView(row(R.drawable.ic_history, getString(R.string.clear_history), null, () -> confirmClear(getString(R.string.clear_history_q), () -> store.clear("gecmis"))));
+        body.addView(row(R.drawable.ic_close, getString(R.string.clear_data), getString(R.string.signs_out),
+                () -> confirmClear(getString(R.string.clear_data_q), () -> {
                     runtime.getStorageController().clearData(StorageController.ClearFlags.ALL);
                     CookieManager.getInstance().removeAllCookies(null);
                     WebStorage.getInstance().deleteAllData();
@@ -885,8 +905,8 @@ public class MainActivity extends Activity {
 
     private void confirmClear(String question, Runnable action) {
         new AlertDialog.Builder(this).setMessage(question)
-                .setPositiveButton("Sil", (d, w) -> { action.run(); toast("Silindi"); refreshUi(); })
-                .setNegativeButton("Vazgeç", null).show();
+                .setPositiveButton(getString(R.string.delete), (d, w) -> { action.run(); toast(getString(R.string.deleted)); refreshUi(); })
+                .setNegativeButton(getString(R.string.cancel), null).show();
     }
 
     // ---------- sekme listesi ----------
@@ -921,12 +941,12 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(20), dp(10), dp(8), dp(6));
-        TextView title = text("Sekmeler (" + tabs.size() + ")", 20, color(R.color.text));
+        TextView title = text(getString(R.string.tabs) + " (" + tabs.size() + ")", 20, color(R.color.text));
         title.setTypeface(Typeface.DEFAULT_BOLD);
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        head.addView(iconButton(R.drawable.ic_private, "Yeni gizli sekme", () -> { dialog.dismiss(); newTab(null, true); }), square(48));
-        head.addView(iconButton(R.drawable.ic_plus, "Yeni sekme", () -> { dialog.dismiss(); newTab(null, false); }), square(48));
-        head.addView(iconButton(R.drawable.ic_close, "Kapat", dialog::dismiss), square(48));
+        head.addView(iconButton(R.drawable.ic_private, getString(R.string.new_private_tab), () -> { dialog.dismiss(); newTab(null, true); }), square(48));
+        head.addView(iconButton(R.drawable.ic_plus, getString(R.string.new_tab), () -> { dialog.dismiss(); newTab(null, false); }), square(48));
+        head.addView(iconButton(R.drawable.ic_close, getString(R.string.close), dialog::dismiss), square(48));
         page.addView(head);
 
         GridLayout grid = new GridLayout(this);
@@ -941,11 +961,11 @@ public class MainActivity extends Activity {
             card.setOnClickListener(v -> { dialog.dismiss(); select(tab); });
             LinearLayout top = new LinearLayout(this);
             top.setGravity(Gravity.CENTER_VERTICAL);
-            String label = tab.home ? (tab.priv ? "Gizli sekme" : "Yeni sekme") : tab.title.isEmpty() ? shortUrl(tab) : tab.title;
+            String label = tab.home ? (tab.priv ? getString(R.string.private_tab) : getString(R.string.new_tab)) : tab.title.isEmpty() ? shortUrl(tab) : tab.title;
             TextView caption = oneLine(label, 12, tab.priv ? Color.WHITE : color(R.color.text));
             caption.setPadding(dp(8), 0, 0, 0);
             top.addView(caption, new LinearLayout.LayoutParams(0, -2, 1));
-            ImageView close = iconButton(R.drawable.ic_close, "Sekmeyi kapat", () -> {
+            ImageView close = iconButton(R.drawable.ic_close, getString(R.string.close_tab), () -> {
                 dialog.dismiss();
                 closeTab(tab);
                 showTabs();
@@ -1060,9 +1080,9 @@ public class MainActivity extends Activity {
             if (m.find()) name = m.group(1);
         }
         String file = (name == null || name.isEmpty()) ? "indirilen" : name.replaceAll("[\\\\/:*?\"<>|]", "_");
-        new AlertDialog.Builder(this).setTitle("İndirilsin mi?").setMessage(file + "\n\n" + Uri.parse(response.uri).getHost())
-                .setPositiveButton("İndir", (d, w) -> new Thread(() -> save(response, file)).start())
-                .setNegativeButton("Vazgeç", null).show();
+        new AlertDialog.Builder(this).setTitle(getString(R.string.download_q)).setMessage(file + "\n\n" + Uri.parse(response.uri).getHost())
+                .setPositiveButton(getString(R.string.download), (d, w) -> new Thread(() -> save(response, file)).start())
+                .setNegativeButton(getString(R.string.cancel), null).show();
     }
 
     private void save(WebResponse response, String file) {
@@ -1081,10 +1101,10 @@ public class MainActivity extends Activity {
             ContentValues done = new ContentValues();
             done.put(MediaStore.Downloads.IS_PENDING, 0);
             getContentResolver().update(target, done, null, null);
-            runOnUiThread(() -> toast("İndirildi: " + file));
+            runOnUiThread(() -> toast(getString(R.string.downloaded) + ": " + file));
         } catch (Exception e) {
             if (target != null) getContentResolver().delete(target, null, null);
-            runOnUiThread(() -> toast("İndirme başarısız: " + e.getMessage()));
+            runOnUiThread(() -> toast(getString(R.string.download_failed) + ": " + e.getMessage()));
         }
     }
 
@@ -1098,31 +1118,31 @@ public class MainActivity extends Activity {
         Matcher amo = AMO.matcher(current.url);
         if (amo.find()) {
             String slug = amo.group(1);
-            add.accept(R.drawable.ic_plus, Map.entry("Bu eklentiyi kur",
+            add.accept(R.drawable.ic_plus, Map.entry(getString(R.string.install_this),
                     () -> install("https://addons.mozilla.org/firefox/downloads/latest/" + slug + "/latest.xpi")));
         }
-        add.accept(R.drawable.ic_plus, Map.entry("Yeni sekme", () -> newTab(null, false)));
-        add.accept(R.drawable.ic_private, Map.entry("Yeni gizli sekme", () -> newTab(null, true)));
-        add.accept(R.drawable.ic_more, Map.entry("Ayarlar", this::showSettings));
+        add.accept(R.drawable.ic_plus, Map.entry(getString(R.string.new_tab), () -> newTab(null, false)));
+        add.accept(R.drawable.ic_private, Map.entry(getString(R.string.new_private_tab), () -> newTab(null, true)));
+        add.accept(R.drawable.ic_more, Map.entry(getString(R.string.settings), this::showSettings));
         if (!current.home) {
-            add.accept(R.drawable.ic_star, Map.entry("Yer imlerine ekle", () -> {
+            add.accept(R.drawable.ic_star, Map.entry(getString(R.string.add_bookmark), () -> {
                 store.add("yerimi", current.title, current.url);
-                toast("Yer imlerine eklendi");
+                toast(getString(R.string.bookmark_added));
             }));
-            add.accept(R.drawable.ic_share, Map.entry("Paylaş", () -> startActivity(Intent.createChooser(
-                    new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, current.url), "Paylaş"))));
-            add.accept(R.drawable.ic_find, Map.entry("Sayfada bul", () -> {
+            add.accept(R.drawable.ic_share, Map.entry(getString(R.string.share), () -> startActivity(Intent.createChooser(
+                    new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, current.url), getString(R.string.share)))));
+            add.accept(R.drawable.ic_find, Map.entry(getString(R.string.find_in_page), () -> {
                 findBar.setVisibility(View.VISIBLE);
                 findInput.requestFocus();
             }));
-            add.accept(R.drawable.ic_desktop, Map.entry(current.desktop ? "Mobil siteye dön" : "Masaüstü sitesi iste", this::toggleDesktop));
+            add.accept(R.drawable.ic_desktop, Map.entry(current.desktop ? getString(R.string.mobile_site) : getString(R.string.desktop_site), this::toggleDesktop));
         }
-        add.accept(R.drawable.ic_star, Map.entry("Yer imleri", () -> showList("Yer imleri", "yerimi")));
-        add.accept(R.drawable.ic_history, Map.entry("Geçmiş", () -> showList("Geçmiş", "gecmis")));
-        add.accept(R.drawable.ic_download, Map.entry("İndirilenler", () -> startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))));
-        add.accept(R.drawable.ic_puzzle, Map.entry("Eklentilerim", this::showExtensions));
-        add.accept(R.drawable.ic_search, Map.entry("Eklenti mağazası", () -> load("https://addons.mozilla.org/android/")));
-        add.accept(R.drawable.ic_shield, Map.entry("Reklam engelleyici kur (uBlock Origin)", () -> install(UBLOCK)));
+        add.accept(R.drawable.ic_star, Map.entry(getString(R.string.bookmarks), () -> showList(getString(R.string.bookmarks), "yerimi")));
+        add.accept(R.drawable.ic_history, Map.entry(getString(R.string.history), () -> showList(getString(R.string.history), "gecmis")));
+        add.accept(R.drawable.ic_download, Map.entry(getString(R.string.downloads), () -> startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))));
+        add.accept(R.drawable.ic_puzzle, Map.entry(getString(R.string.my_addons), this::showExtensions));
+        add.accept(R.drawable.ic_search, Map.entry(getString(R.string.addon_store), () -> load("https://addons.mozilla.org/android/")));
+        add.accept(R.drawable.ic_shield, Map.entry(getString(R.string.install_adblock), () -> install(UBLOCK)));
         dialog[0] = sheet(null, body);
     }
 
@@ -1145,19 +1165,19 @@ public class MainActivity extends Activity {
         LinearLayout body = column();
         Dialog[] dialog = new Dialog[1];
         if (items.isEmpty()) {
-            TextView empty = text("Henüz bir şey yok", 14, color(R.color.muted));
+            TextView empty = text(getString(R.string.empty), 14, color(R.color.muted));
             empty.setPadding(dp(14), dp(16), dp(14), dp(24));
             body.addView(empty);
         } else {
-            body.addView(row(R.drawable.ic_close, "Tümünü sil", null, () -> new AlertDialog.Builder(this)
-                    .setMessage(heading + " tamamen silinsin mi?")
-                    .setPositiveButton("Sil", (d, w) -> { store.clear(key); dialog[0].dismiss(); refreshUi(); })
-                    .setNegativeButton("Vazgeç", null).show()));
+            body.addView(row(R.drawable.ic_close, getString(R.string.delete_all), null, () -> new AlertDialog.Builder(this)
+                    .setMessage(getString(R.string.delete_all_q, heading))
+                    .setPositiveButton(getString(R.string.delete), (d, w) -> { store.clear(key); dialog[0].dismiss(); refreshUi(); })
+                    .setNegativeButton(getString(R.string.cancel), null).show()));
         }
         for (Store.Item item : items) {
             LinearLayout entry = row(key.equals("gecmis") ? R.drawable.ic_history : R.drawable.ic_star,
                     item.title.isEmpty() ? item.url : item.title, item.url, () -> { dialog[0].dismiss(); load(item.url); });
-            entry.addView(iconButton(R.drawable.ic_close, "Sil", () -> {
+            entry.addView(iconButton(R.drawable.ic_close, getString(R.string.delete), () -> {
                 store.remove(key, item.url);
                 body.removeView(entry);
                 refreshUi();
@@ -1176,19 +1196,19 @@ public class MainActivity extends Activity {
             public GeckoResult<WebExtension.PermissionPromptResponse> onInstallPromptRequest(
                     WebExtension extension, String[] permissions, String[] origins, String[] data) {
                 GeckoResult<WebExtension.PermissionPromptResponse> result = new GeckoResult<>();
-                confirm(extension, "Kurulsun mu?", permissions, origins, data,
+                confirm(extension, getString(R.string.install_q), permissions, origins, data,
                         ok -> result.complete(new WebExtension.PermissionPromptResponse(ok, false, false)));
                 return result;
             }
 
             @Override
             public GeckoResult<AllowOrDeny> onUpdatePrompt(WebExtension extension, String[] permissions, String[] origins, String[] data) {
-                return ask(extension, "Güncelleme yeni izin istiyor", permissions, origins, data);
+                return ask(extension, getString(R.string.update_perm), permissions, origins, data);
             }
 
             @Override
             public GeckoResult<AllowOrDeny> onOptionalPrompt(WebExtension extension, String[] permissions, String[] origins, String[] data) {
-                return ask(extension, "Ek izin isteniyor", permissions, origins, data);
+                return ask(extension, getString(R.string.extra_perm), permissions, origins, data);
             }
         });
         refreshExtensions();
@@ -1202,12 +1222,12 @@ public class MainActivity extends Activity {
 
     private void confirm(WebExtension e, String title, String[] p, String[] o, String[] d,
                          java.util.function.Consumer<Boolean> answer) {
-        String message = "İzinler: " + String.join(", ", p)
-                + "\n\nSiteler: " + String.join(", ", o)
-                + "\n\nVeri toplama: " + String.join(", ", d);
+        String message = getString(R.string.permissions) + ": " + String.join(", ", p)
+                + "\n\n" + getString(R.string.sites) + ": " + String.join(", ", o)
+                + "\n\n" + getString(R.string.data_collection) + ": " + String.join(", ", d);
         new AlertDialog.Builder(this).setTitle(name(e) + ": " + title).setMessage(message)
-                .setPositiveButton("İzin ver", (x, w) -> answer.accept(true))
-                .setNegativeButton("Reddet", (x, w) -> answer.accept(false))
+                .setPositiveButton(getString(R.string.allow), (x, w) -> answer.accept(true))
+                .setNegativeButton(getString(R.string.deny), (x, w) -> answer.accept(false))
                 .setOnCancelListener(x -> answer.accept(false)).show();
     }
 
@@ -1291,30 +1311,30 @@ public class MainActivity extends Activity {
     }
 
     private void openOptions(WebExtension e) {
-        if (e.metaData.optionsPageUrl == null) toast("Bu eklentinin ayar sayfası yok");
+        if (e.metaData.optionsPageUrl == null) toast(getString(R.string.no_options));
         else newTab(e.metaData.optionsPageUrl, false, false);
     }
 
     private void install(String url) {
-        toast("Eklenti indiriliyor...");
+        toast(getString(R.string.addon_downloading));
         runtime.getWebExtensionController()
                 .install(url, WebExtensionController.INSTALLATION_METHOD_MANAGER)
                 .accept(e -> {
-                    toast("Kuruldu: " + name(e));
+                    toast(getString(R.string.installed) + ": " + name(e));
                     refreshExtensions();
-                }, error -> toast("Kurulamadı. Eklenti Android'i desteklemiyor olabilir."));
+                }, error -> toast(getString(R.string.install_failed)));
     }
 
     private void showExtensions() {
         LinearLayout body = column();
         Dialog[] dialog = new Dialog[1];
         for (WebExtension e : extensions.values()) {
-            body.addView(row(R.drawable.ic_puzzle, name(e), e.metaData.enabled ? "Açık" : "Kapalı",
+            body.addView(row(R.drawable.ic_puzzle, name(e), e.metaData.enabled ? getString(R.string.on) : getString(R.string.off),
                     () -> { dialog[0].dismiss(); showExtension(e); }));
         }
-        body.addView(row(R.drawable.ic_plus, "Yeni eklenti bul", null,
+        body.addView(row(R.drawable.ic_plus, getString(R.string.find_addon), null,
                 () -> { dialog[0].dismiss(); load("https://addons.mozilla.org/android/"); }));
-        dialog[0] = sheet("Eklentilerim", body);
+        dialog[0] = sheet(getString(R.string.my_addons), body);
     }
 
     private void showExtension(WebExtension e) {
@@ -1322,19 +1342,19 @@ public class MainActivity extends Activity {
         int source = WebExtensionController.EnableSource.USER;
         LinearLayout body = column();
         Dialog[] dialog = new Dialog[1];
-        body.addView(row(R.drawable.ic_puzzle, "Eklenti penceresini aç", null, () -> {
+        body.addView(row(R.drawable.ic_puzzle, getString(R.string.open_popup), null, () -> {
             dialog[0].dismiss();
             WebExtension.Action action = actions.get(e.id);
             if (action != null) action.click();
-            else toast("Bu eklentinin penceresi yok");
+            else toast(getString(R.string.no_popup));
         }));
-        body.addView(row(R.drawable.ic_more, "Ayarlar", null, () -> { dialog[0].dismiss(); openOptions(e); }));
-        body.addView(row(R.drawable.ic_shield, e.metaData.enabled ? "Devre dışı bırak" : "Etkinleştir", null, () -> {
+        body.addView(row(R.drawable.ic_more, getString(R.string.settings), null, () -> { dialog[0].dismiss(); openOptions(e); }));
+        body.addView(row(R.drawable.ic_shield, e.metaData.enabled ? getString(R.string.disable) : getString(R.string.enable), null, () -> {
             dialog[0].dismiss();
             (e.metaData.enabled ? controller.disable(e, source) : controller.enable(e, source))
                     .accept(x -> refreshExtensions());
         }));
-        body.addView(row(R.drawable.ic_close, "Kaldır", null, () -> {
+        body.addView(row(R.drawable.ic_close, getString(R.string.remove), null, () -> {
             dialog[0].dismiss();
             controller.uninstall(e).accept(x -> refreshExtensions());
         }));

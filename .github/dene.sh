@@ -26,13 +26,14 @@ adb logcat -c
 adb shell am start -W -n $P/.MainActivity; sleep 20
 shot ana
 open_url; shot gecko
-tap "Menü"; shot menu
-tap "Ayarlar"; shot ayarlar
-tap "Tema"; tap "Koyu"; sleep 5; shot koyu
-tap "Tarayıcı motoru"; tap "Android WebView"
-tap "Kapat"
-tap "Sekmeler"; tap "Yeni sekme"; open_url; shot webview
-tap "Sekmeler"; shot sekmeler
+tap "Menu"; tap "Settings"; shot en
+tap "Language"; tap "Deutsch"; sleep 5; shot de
+tap "Sprache"; tap "Русский"; sleep 5; shot ru
+tap "Язык"; tap "Français"; sleep 5; shot fr
+tap "Langue"; tap "Español"; sleep 5; shot es
+tap "Idioma"; tap "Türkçe"; sleep 5; shot tr
+tap "Kapat"; shot sayfa
+tap "Ana sayfa"; shot ana_tr
 if adb logcat -d | grep -E -A30 "FATAL EXCEPTION"; then echo "COKME VAR"; exit 1; fi
 adb shell pidof $P
 echo "UYGULAMA ACIK VE CALISIYOR"

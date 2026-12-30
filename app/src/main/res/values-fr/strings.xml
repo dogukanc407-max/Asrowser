@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="address_hint">Rechercher ou saisir une adresse</string>
+    <string name="reload">Actualiser</string>
+    <string name="back">Retour</string>
+    <string name="forward">Suivant</string>
+    <string name="home">Accueil</string>
+    <string name="tabs">Onglets</string>
+    <string name="menu">Menu</string>
+    <string name="find_in_page">Rechercher dans la page</string>
+    <string name="previous">Précédent</string>
+    <string name="next">Suivant</string>
+    <string name="close">Fermer</string>
+    <string name="private_tab">Onglet privé</string>
+    <string name="private_note">L\'historique n\'est pas enregistré. Les sites et votre fournisseur d\'accès peuvent toujours vous voir.</string>
+    <string name="trackers_blocked">Les traqueurs sont bloqués</string>
+    <string name="bookmarks">Marque-pages</string>
+    <string name="addons">Modules</string>
+    <string name="no_app">Aucune application ne peut ouvrir ceci</string>
+    <string name="webview_no_download">WebView ne peut pas télécharger ceci. Choisissez GeckoView dans les paramètres.</string>
+    <string name="download_q">Télécharger ?</string>
+    <string name="download">Télécharger</string>
+    <string name="cancel">Annuler</string>
+    <string name="not_selected">Aucun</string>
+    <string name="selected_unknown">Sélectionné (nom indisponible)</string>
+    <string name="search_autofill">Cherchez \"saisie automatique\" dans les paramètres du téléphone</string>
+    <string name="settings">Paramètres</string>
+    <string name="appearance">Apparence</string>
+    <string name="browsing">Navigation</string>
+    <string name="new_tabs_only">S\'applique aux nouveaux onglets</string>
+    <string name="webview_note">Les modules et le blocage des pubs et traqueurs ne fonctionnent pas dans les onglets WebView. Les onglets privés utilisent toujours GeckoView.</string>
+    <string name="passwords">Mots de passe</string>
+    <string name="password_manager">Gestionnaire de mots de passe</string>
+    <string name="privacy">Confidentialité</string>
+    <string name="clear_history">Effacer l\'historique</string>
+    <string name="clear_history_q">Supprimer l\'historique ?</string>
+    <string name="clear_data">Effacer les cookies et les données</string>
+    <string name="signs_out">Vous serez déconnecté des sites</string>
+    <string name="clear_data_q">Supprimer les cookies et les données ?</string>
+    <string name="delete">Supprimer</string>
+    <string name="deleted">Supprimé</string>
+    <string name="new_private_tab">Nouvel onglet privé</string>
+    <string name="new_tab">Nouvel onglet</string>
+    <string name="close_tab">Fermer l\'onglet</string>
+    <string name="downloaded">Téléchargé</string>
+    <string name="download_failed">Échec du téléchargement</string>
+    <string name="install_this">Installer ce module</string>
+    <string name="add_bookmark">Ajouter aux marque-pages</string>
+    <string name="bookmark_added">Marque-page ajouté</string>
+    <string name="share">Partager</string>
+    <string name="mobile_site">Revenir au site mobile</string>
+    <string name="desktop_site">Version pour ordinateur</string>
+    <string name="history">Historique</string>
+    <string name="downloads">Téléchargements</string>
+    <string name="my_addons">Mes modules</string>
+    <string name="addon_store">Catalogue de modules</string>
+    <string name="install_adblock">Installer un bloqueur de pubs (uBlock Origin)</string>
+    <string name="empty">Rien pour l\'instant</string>
+    <string name="delete_all">Tout supprimer</string>
+    <string name="install_q">Installer ?</string>
+    <string name="update_perm">La mise à jour demande de nouvelles autorisations</string>
+    <string name="extra_perm">Autorisation supplémentaire demandée</string>
+    <string name="permissions">Autorisations</string>
+    <string name="sites">Sites</string>
+    <string name="data_collection">Collecte de données</string>
+    <string name="allow">Autoriser</string>
+    <string name="deny">Refuser</string>
+    <string name="no_options">Ce module n\'a pas de page de paramètres</string>
+    <string name="addon_downloading">Téléchargement du module...</string>
+    <string name="installed">Installé</string>
+    <string name="install_failed">Échec de l\'installation. Le module ne prend peut-être pas en charge Android.</string>
+    <string name="on">Activé</string>
+    <string name="off">Désactivé</string>
+    <string name="find_addon">Trouver des modules</string>
+    <string name="open_popup">Ouvrir la fenêtre du module</string>
+    <string name="no_popup">Ce module n\'a pas de fenêtre</string>
+    <string name="disable">Désactiver</string>
+    <string name="enable">Activer</string>
+    <string name="remove">Retirer</string>
+    <string name="theme">Thème</string>
+    <string name="accent">Couleur d\'accentuation</string>
+    <string name="search_engine">Moteur de recherche</string>
+    <string name="engine">Moteur du navigateur</string>
+    <string name="language">Langue</string>
+    <string name="system">Système</string>
+    <string name="delete_all_q">Tout supprimer dans %1$s ?</string>
+    <string name="wiki_url">https://fr.wikipedia.org/</string>
+    <string-array name="themes">
+        <item>Système</item>
+        <item>Clair</item>
+        <item>Sombre</item>
+    </string-array>
+    <string-array name="engines">
+        <item>GeckoView (Firefox, avec modules)</item>
+        <item>Android WebView</item>
+    </string-array>
+    <string-array name="accents">
+        <item>Violet</item>
+        <item>Bleu</item>
+        <item>Vert</item>
+        <item>Orange</item>
+        <item>Rose</item>
+    </string-array>
+</resources>

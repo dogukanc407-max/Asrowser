@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="address_hint">Ara veya adres yaz</string>
+    <string name="reload">Yenile</string>
+    <string name="back">Geri</string>
+    <string name="forward">İleri</string>
+    <string name="home">Ana sayfa</string>
+    <string name="tabs">Sekmeler</string>
+    <string name="menu">Menü</string>
+    <string name="find_in_page">Sayfada bul</string>
+    <string name="previous">Önceki</string>
+    <string name="next">Sonraki</string>
+    <string name="close">Kapat</string>
+    <string name="private_tab">Gizli sekme</string>
+    <string name="private_note">Geçmiş kaydedilmez. Siteler ve internet sağlayıcın seni yine görebilir.</string>
+    <string name="trackers_blocked">İzleyiciler engellenir</string>
+    <string name="bookmarks">Yer imleri</string>
+    <string name="addons">Eklentiler</string>
+    <string name="no_app">Bunu açacak uygulama yok</string>
+    <string name="webview_no_download">WebView bu indirme türünü desteklemiyor. Ayarlardan GeckoView\'ı seç.</string>
+    <string name="download_q">İndirilsin mi?</string>
+    <string name="download">İndir</string>
+    <string name="cancel">Vazgeç</string>
+    <string name="not_selected">Seçili değil</string>
+    <string name="selected_unknown">Seçili (adı okunamadı)</string>
+    <string name="search_autofill">Telefon ayarlarında \"otomatik doldurma\" diye aratıp seç</string>
+    <string name="settings">Ayarlar</string>
+    <string name="appearance">Görünüm</string>
+    <string name="browsing">Tarama</string>
+    <string name="new_tabs_only">Yeni açtığın sekmelerde geçerli olur</string>
+    <string name="webview_note">WebView sekmelerinde eklentiler, reklam ve izleyici engelleme çalışmaz. Gizli sekmeler her zaman GeckoView kullanır.</string>
+    <string name="passwords">Şifreler</string>
+    <string name="password_manager">Şifre yöneticisi</string>
+    <string name="privacy">Gizlilik</string>
+    <string name="clear_history">Geçmişi temizle</string>
+    <string name="clear_history_q">Geçmiş silinsin mi?</string>
+    <string name="clear_data">Çerezleri ve site verilerini temizle</string>
+    <string name="signs_out">Sitelerden çıkış yapılır</string>
+    <string name="clear_data_q">Çerezler ve site verileri silinsin mi?</string>
+    <string name="delete">Sil</string>
+    <string name="deleted">Silindi</string>
+    <string name="new_private_tab">Yeni gizli sekme</string>
+    <string name="new_tab">Yeni sekme</string>
+    <string name="close_tab">Sekmeyi kapat</string>
+    <string name="downloaded">İndirildi</string>
+    <string name="download_failed">İndirme başarısız</string>
+    <string name="install_this">Bu eklentiyi kur</string>
+    <string name="add_bookmark">Yer imlerine ekle</string>
+    <string name="bookmark_added">Yer imlerine eklendi</string>
+    <string name="share">Paylaş</string>
+    <string name="mobile_site">Mobil siteye dön</string>
+    <string name="desktop_site">Masaüstü sitesi iste</string>
+    <string name="history">Geçmiş</string>
+    <string name="downloads">İndirilenler</string>
+    <string name="my_addons">Eklentilerim</string>
+    <string name="addon_store">Eklenti mağazası</string>
+    <string name="install_adblock">Reklam engelleyici kur (uBlock Origin)</string>
+    <string name="empty">Henüz bir şey yok</string>
+    <string name="delete_all">Tümünü sil</string>
+    <string name="install_q">Kurulsun mu?</string>
+    <string name="update_perm">Güncelleme yeni izin istiyor</string>
+    <string name="extra_perm">Ek izin isteniyor</string>
+    <string name="permissions">İzinler</string>
+    <string name="sites">Siteler</string>
+    <string name="data_collection">Veri toplama</string>
+    <string name="allow">İzin ver</string>
+    <string name="deny">Reddet</string>
+    <string name="no_options">Bu eklentinin ayar sayfası yok</string>
+    <string name="addon_downloading">Eklenti indiriliyor...</string>
+    <string name="installed">Kuruldu</string>
+    <string name="install_failed">Kurulamadı. Eklenti Android\'i desteklemiyor olabilir.</string>
+    <string name="on">Açık</string>
+    <string name="off">Kapalı</string>
+    <string name="find_addon">Yeni eklenti bul</string>
+    <string name="open_popup">Eklenti penceresini aç</string>
+    <string name="no_popup">Bu eklentinin penceresi yok</string>
+    <string name="disable">Devre dışı bırak</string>
+    <string name="enable">Etkinleştir</string>
+    <string name="remove">Kaldır</string>
+    <string name="theme">Tema</string>
+    <string name="accent">Vurgu rengi</string>
+    <string name="search_engine">Arama motoru</string>
+    <string name="engine">Tarayıcı motoru</string>
+    <string name="language">Dil</string>
+    <string name="system">Sistem</string>
+    <string name="delete_all_q">%1$s tamamen silinsin mi?</string>
+    <string name="wiki_url">https://tr.wikipedia.org/</string>
+    <string-array name="themes">
+        <item>Sistem</item>
+        <item>Açık</item>
+        <item>Koyu</item>
+    </string-array>
+    <string-array name="engines">
+        <item>GeckoView (Firefox, eklenti destekli)</item>
+        <item>Android WebView</item>
+    </string-array>
+    <string-array name="accents">
+        <item>Mor</item>
+        <item>Mavi</item>
+        <item>Yeşil</item>
+        <item>Turuncu</item>
+        <item>Pembe</item>
+    </string-array>
+</resources>

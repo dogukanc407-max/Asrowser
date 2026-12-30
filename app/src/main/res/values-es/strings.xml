@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="address_hint">Busca o escribe una dirección</string>
+    <string name="reload">Recargar</string>
+    <string name="back">Atrás</string>
+    <string name="forward">Adelante</string>
+    <string name="home">Inicio</string>
+    <string name="tabs">Pestañas</string>
+    <string name="menu">Menú</string>
+    <string name="find_in_page">Buscar en la página</string>
+    <string name="previous">Anterior</string>
+    <string name="next">Siguiente</string>
+    <string name="close">Cerrar</string>
+    <string name="private_tab">Pestaña privada</string>
+    <string name="private_note">No se guarda el historial. Los sitios y tu proveedor de internet aún pueden verte.</string>
+    <string name="trackers_blocked">Los rastreadores se bloquean</string>
+    <string name="bookmarks">Marcadores</string>
+    <string name="addons">Complementos</string>
+    <string name="no_app">Ninguna aplicación puede abrir esto</string>
+    <string name="webview_no_download">WebView no puede descargar esto. Elige GeckoView en Ajustes.</string>
+    <string name="download_q">¿Descargar?</string>
+    <string name="download">Descargar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="not_selected">Sin seleccionar</string>
+    <string name="selected_unknown">Seleccionado (nombre no disponible)</string>
+    <string name="search_autofill">Busca \"autocompletar\" en los ajustes del teléfono</string>
+    <string name="settings">Ajustes</string>
+    <string name="appearance">Apariencia</string>
+    <string name="browsing">Navegación</string>
+    <string name="new_tabs_only">Se aplica a las pestañas nuevas</string>
+    <string name="webview_note">Los complementos y el bloqueo de anuncios y rastreadores no funcionan en pestañas WebView. Las privadas siempre usan GeckoView.</string>
+    <string name="passwords">Contraseñas</string>
+    <string name="password_manager">Gestor de contraseñas</string>
+    <string name="privacy">Privacidad</string>
+    <string name="clear_history">Borrar historial</string>
+    <string name="clear_history_q">¿Eliminar el historial?</string>
+    <string name="clear_data">Borrar cookies y datos de sitios</string>
+    <string name="signs_out">Se cerrará tu sesión en los sitios</string>
+    <string name="clear_data_q">¿Eliminar cookies y datos?</string>
+    <string name="delete">Eliminar</string>
+    <string name="deleted">Eliminado</string>
+    <string name="new_private_tab">Nueva pestaña privada</string>
+    <string name="new_tab">Nueva pestaña</string>
+    <string name="close_tab">Cerrar pestaña</string>
+    <string name="downloaded">Descargado</string>
+    <string name="download_failed">Error en la descarga</string>
+    <string name="install_this">Instalar este complemento</string>
+    <string name="add_bookmark">Añadir a marcadores</string>
+    <string name="bookmark_added">Marcador añadido</string>
+    <string name="share">Compartir</string>
+    <string name="mobile_site">Volver al sitio móvil</string>
+    <string name="desktop_site">Sitio de escritorio</string>
+    <string name="history">Historial</string>
+    <string name="downloads">Descargas</string>
+    <string name="my_addons">Mis complementos</string>
+    <string name="addon_store">Tienda de complementos</string>
+    <string name="install_adblock">Instalar bloqueador (uBlock Origin)</string>
+    <string name="empty">Aún no hay nada</string>
+    <string name="delete_all">Eliminar todo</string>
+    <string name="install_q">¿Instalar?</string>
+    <string name="update_perm">La actualización pide nuevos permisos</string>
+    <string name="extra_perm">Se solicita un permiso adicional</string>
+    <string name="permissions">Permisos</string>
+    <string name="sites">Sitios</string>
+    <string name="data_collection">Recogida de datos</string>
+    <string name="allow">Permitir</string>
+    <string name="deny">Denegar</string>
+    <string name="no_options">Este complemento no tiene ajustes</string>
+    <string name="addon_downloading">Descargando complemento...</string>
+    <string name="installed">Instalado</string>
+    <string name="install_failed">No se pudo instalar. Puede que no sea compatible con Android.</string>
+    <string name="on">Activado</string>
+    <string name="off">Desactivado</string>
+    <string name="find_addon">Buscar complementos</string>
+    <string name="open_popup">Abrir ventana del complemento</string>
+    <string name="no_popup">Este complemento no tiene ventana</string>
+    <string name="disable">Desactivar</string>
+    <string name="enable">Activar</string>
+    <string name="remove">Quitar</string>
+    <string name="theme">Tema</string>
+    <string name="accent">Color de acento</string>
+    <string name="search_engine">Buscador</string>
+    <string name="engine">Motor del navegador</string>
+    <string name="language">Idioma</string>
+    <string name="system">Sistema</string>
+    <string name="delete_all_q">¿Eliminar todo en %1$s?</string>
+    <string name="wiki_url">https://es.wikipedia.org/</string>
+    <string-array name="themes">
+        <item>Sistema</item>
+        <item>Claro</item>
+        <item>Oscuro</item>
+    </string-array>
+    <string-array name="engines">
+        <item>GeckoView (Firefox, con complementos)</item>
+        <item>Android WebView</item>
+    </string-array>
+    <string-array name="accents">
+        <item>Morado</item>
+        <item>Azul</item>
+        <item>Verde</item>
+        <item>Naranja</item>
+        <item>Rosa</item>
+    </string-array>
+</resources>

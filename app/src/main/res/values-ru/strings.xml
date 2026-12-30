@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="address_hint">Поиск или адрес</string>
+    <string name="reload">Обновить</string>
+    <string name="back">Назад</string>
+    <string name="forward">Вперёд</string>
+    <string name="home">Домой</string>
+    <string name="tabs">Вкладки</string>
+    <string name="menu">Меню</string>
+    <string name="find_in_page">Найти на странице</string>
+    <string name="previous">Предыдущее</string>
+    <string name="next">Следующее</string>
+    <string name="close">Закрыть</string>
+    <string name="private_tab">Приватная вкладка</string>
+    <string name="private_note">История не сохраняется. Сайты и интернет-провайдер всё равно могут вас видеть.</string>
+    <string name="trackers_blocked">Трекеры блокируются</string>
+    <string name="bookmarks">Закладки</string>
+    <string name="addons">Дополнения</string>
+    <string name="no_app">Нет приложения, чтобы это открыть</string>
+    <string name="webview_no_download">WebView не может это скачать. Выберите GeckoView в настройках.</string>
+    <string name="download_q">Скачать?</string>
+    <string name="download">Скачать</string>
+    <string name="cancel">Отмена</string>
+    <string name="not_selected">Не выбран</string>
+    <string name="selected_unknown">Выбран (имя недоступно)</string>
+    <string name="search_autofill">Найдите \"автозаполнение\" в настройках телефона</string>
+    <string name="settings">Настройки</string>
+    <string name="appearance">Оформление</string>
+    <string name="browsing">Просмотр</string>
+    <string name="new_tabs_only">Действует для новых вкладок</string>
+    <string name="webview_note">Во вкладках WebView не работают дополнения и блокировка рекламы и трекеров. Приватные вкладки всегда используют GeckoView.</string>
+    <string name="passwords">Пароли</string>
+    <string name="password_manager">Менеджер паролей</string>
+    <string name="privacy">Конфиденциальность</string>
+    <string name="clear_history">Очистить историю</string>
+    <string name="clear_history_q">Удалить историю?</string>
+    <string name="clear_data">Очистить cookie и данные сайтов</string>
+    <string name="signs_out">Вы выйдете из аккаунтов на сайтах</string>
+    <string name="clear_data_q">Удалить cookie и данные сайтов?</string>
+    <string name="delete">Удалить</string>
+    <string name="deleted">Удалено</string>
+    <string name="new_private_tab">Новая приватная вкладка</string>
+    <string name="new_tab">Новая вкладка</string>
+    <string name="close_tab">Закрыть вкладку</string>
+    <string name="downloaded">Скачано</string>
+    <string name="download_failed">Ошибка загрузки</string>
+    <string name="install_this">Установить это дополнение</string>
+    <string name="add_bookmark">Добавить в закладки</string>
+    <string name="bookmark_added">Добавлено в закладки</string>
+    <string name="share">Поделиться</string>
+    <string name="mobile_site">Мобильная версия</string>
+    <string name="desktop_site">Версия для ПК</string>
+    <string name="history">История</string>
+    <string name="downloads">Загрузки</string>
+    <string name="my_addons">Мои дополнения</string>
+    <string name="addon_store">Магазин дополнений</string>
+    <string name="install_adblock">Установить блокировщик (uBlock Origin)</string>
+    <string name="empty">Пока пусто</string>
+    <string name="delete_all">Удалить всё</string>
+    <string name="install_q">Установить?</string>
+    <string name="update_perm">Обновление просит новые разрешения</string>
+    <string name="extra_perm">Запрошено дополнительное разрешение</string>
+    <string name="permissions">Разрешения</string>
+    <string name="sites">Сайты</string>
+    <string name="data_collection">Сбор данных</string>
+    <string name="allow">Разрешить</string>
+    <string name="deny">Отклонить</string>
+    <string name="no_options">У дополнения нет страницы настроек</string>
+    <string name="addon_downloading">Загрузка дополнения...</string>
+    <string name="installed">Установлено</string>
+    <string name="install_failed">Не удалось установить. Возможно, дополнение не поддерживает Android.</string>
+    <string name="on">Включено</string>
+    <string name="off">Выключено</string>
+    <string name="find_addon">Найти дополнения</string>
+    <string name="open_popup">Открыть окно дополнения</string>
+    <string name="no_popup">У дополнения нет окна</string>
+    <string name="disable">Отключить</string>
+    <string name="enable">Включить</string>
+    <string name="remove">Удалить</string>
+    <string name="theme">Тема</string>
+    <string name="accent">Цвет акцента</string>
+    <string name="search_engine">Поисковая система</string>
+    <string name="engine">Движок браузера</string>
+    <string name="language">Язык</string>
+    <string name="system">Как в системе</string>
+    <string name="delete_all_q">Очистить «%1$s»?</string>
+    <string name="wiki_url">https://ru.wikipedia.org/</string>
+    <string-array name="themes">
+        <item>Как в системе</item>
+        <item>Светлая</item>
+        <item>Тёмная</item>
+    </string-array>
+    <string-array name="engines">
+        <item>GeckoView (Firefox, с дополнениями)</item>
+        <item>Android WebView</item>
+    </string-array>
+    <string-array name="accents">
+        <item>Фиолетовый</item>
+        <item>Синий</item>
+        <item>Зелёный</item>
+        <item>Оранжевый</item>
+        <item>Розовый</item>
+    </string-array>
+</resources>

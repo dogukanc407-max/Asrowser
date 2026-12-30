@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="address_hint">Suchen oder Adresse eingeben</string>
+    <string name="reload">Neu laden</string>
+    <string name="back">Zurück</string>
+    <string name="forward">Vorwärts</string>
+    <string name="home">Startseite</string>
+    <string name="tabs">Tabs</string>
+    <string name="menu">Menü</string>
+    <string name="find_in_page">Auf der Seite suchen</string>
+    <string name="previous">Vorheriges</string>
+    <string name="next">Nächstes</string>
+    <string name="close">Schließen</string>
+    <string name="private_tab">Privater Tab</string>
+    <string name="private_note">Der Verlauf wird nicht gespeichert. Websites und dein Internetanbieter können dich trotzdem sehen.</string>
+    <string name="trackers_blocked">Tracker werden blockiert</string>
+    <string name="bookmarks">Lesezeichen</string>
+    <string name="addons">Add-ons</string>
+    <string name="no_app">Keine App kann das öffnen</string>
+    <string name="webview_no_download">WebView kann das nicht herunterladen. Wähle GeckoView in den Einstellungen.</string>
+    <string name="download_q">Herunterladen?</string>
+    <string name="download">Herunterladen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="not_selected">Nicht ausgewählt</string>
+    <string name="selected_unknown">Ausgewählt (Name nicht verfügbar)</string>
+    <string name="search_autofill">Suche in den Telefoneinstellungen nach \"Automatisches Ausfüllen\"</string>
+    <string name="settings">Einstellungen</string>
+    <string name="appearance">Darstellung</string>
+    <string name="browsing">Surfen</string>
+    <string name="new_tabs_only">Gilt für neu geöffnete Tabs</string>
+    <string name="webview_note">In WebView-Tabs funktionieren Add-ons, Werbe- und Trackingschutz nicht. Private Tabs nutzen immer GeckoView.</string>
+    <string name="passwords">Passwörter</string>
+    <string name="password_manager">Passwortmanager</string>
+    <string name="privacy">Datenschutz</string>
+    <string name="clear_history">Verlauf löschen</string>
+    <string name="clear_history_q">Verlauf löschen?</string>
+    <string name="clear_data">Cookies und Websitedaten löschen</string>
+    <string name="signs_out">Du wirst von Websites abgemeldet</string>
+    <string name="clear_data_q">Cookies und Websitedaten löschen?</string>
+    <string name="delete">Löschen</string>
+    <string name="deleted">Gelöscht</string>
+    <string name="new_private_tab">Neuer privater Tab</string>
+    <string name="new_tab">Neuer Tab</string>
+    <string name="close_tab">Tab schließen</string>
+    <string name="downloaded">Heruntergeladen</string>
+    <string name="download_failed">Download fehlgeschlagen</string>
+    <string name="install_this">Dieses Add-on installieren</string>
+    <string name="add_bookmark">Lesezeichen hinzufügen</string>
+    <string name="bookmark_added">Lesezeichen hinzugefügt</string>
+    <string name="share">Teilen</string>
+    <string name="mobile_site">Zur mobilen Website</string>
+    <string name="desktop_site">Desktop-Website</string>
+    <string name="history">Verlauf</string>
+    <string name="downloads">Downloads</string>
+    <string name="my_addons">Meine Add-ons</string>
+    <string name="addon_store">Add-on-Store</string>
+    <string name="install_adblock">Werbeblocker installieren (uBlock Origin)</string>
+    <string name="empty">Noch nichts vorhanden</string>
+    <string name="delete_all">Alle löschen</string>
+    <string name="install_q">Installieren?</string>
+    <string name="update_perm">Update benötigt neue Berechtigungen</string>
+    <string name="extra_perm">Zusätzliche Berechtigung angefragt</string>
+    <string name="permissions">Berechtigungen</string>
+    <string name="sites">Websites</string>
+    <string name="data_collection">Datenerhebung</string>
+    <string name="allow">Erlauben</string>
+    <string name="deny">Ablehnen</string>
+    <string name="no_options">Dieses Add-on hat keine Einstellungsseite</string>
+    <string name="addon_downloading">Add-on wird heruntergeladen...</string>
+    <string name="installed">Installiert</string>
+    <string name="install_failed">Installation fehlgeschlagen. Das Add-on unterstützt Android eventuell nicht.</string>
+    <string name="on">Ein</string>
+    <string name="off">Aus</string>
+    <string name="find_addon">Neue Add-ons finden</string>
+    <string name="open_popup">Add-on-Fenster öffnen</string>
+    <string name="no_popup">Dieses Add-on hat kein Fenster</string>
+    <string name="disable">Deaktivieren</string>
+    <string name="enable">Aktivieren</string>
+    <string name="remove">Entfernen</string>
+    <string name="theme">Design</string>
+    <string name="accent">Akzentfarbe</string>
+    <string name="search_engine">Suchmaschine</string>
+    <string name="engine">Browser-Engine</string>
+    <string name="language">Sprache</string>
+    <string name="system">System</string>
+    <string name="delete_all_q">%1$s vollständig löschen?</string>
+    <string name="wiki_url">https://de.wikipedia.org/</string>
+    <string-array name="themes">
+        <item>System</item>
+        <item>Hell</item>
+        <item>Dunkel</item>
+    </string-array>
+    <string-array name="engines">
+        <item>GeckoView (Firefox, mit Add-ons)</item>
+        <item>Android WebView</item>
+    </string-array>
+    <string-array name="accents">
+        <item>Lila</item>
+        <item>Blau</item>
+        <item>Grün</item>
+        <item>Orange</item>
+        <item>Pink</item>
+    </string-array>
+</resources>
